@@ -2,3 +2,4 @@ renders/shots/
 renders/preview/*.log
 ep01-fuehrerschein/build/preview_*.png
 __pycache__/
+ep01-fuehrerschein/build/wave.png
