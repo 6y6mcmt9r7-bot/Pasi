@@ -681,4 +681,6 @@ def render_shot(outdir, f0, f1):
     sc = bpy.context.scene
     sc.frame_start, sc.frame_end = f0, f1
     sc.render.filepath = outdir.rstrip("/") + "/"
+    sc.render.use_overwrite = False  # resume: keep frames already on disk
+    sc.render.use_placeholder = False
     bpy.ops.render.render(animation=True)
