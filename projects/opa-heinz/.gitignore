@@ -1,0 +1,4 @@
+renders/shots/
+renders/preview/*.log
+ep01-fuehrerschein/build/preview_*.png
+__pycache__/
