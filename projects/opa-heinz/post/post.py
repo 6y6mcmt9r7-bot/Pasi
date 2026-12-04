@@ -19,7 +19,7 @@ PROJ = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(PROJ, "blender"))
 import timeline as T  # noqa: E402
 
-W, H, FPS = 1080, 1920, 30
+W, H, FPS = 1080, 1920, T.FPS
 SR = 48000
 FONT = os.path.join(PROJ, "assets/fonts/LuckiestGuy-Regular.ttf")
 SYM = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

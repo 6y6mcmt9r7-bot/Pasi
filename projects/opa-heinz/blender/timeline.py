@@ -3,7 +3,7 @@
 Each segment: (id, source, src_start, src_end, gap_after). Output start times are
 computed by laying segments end to end.
 """
-FPS = 12
+FPS = 24
 
 SEGMENTS = [
     ("N1", "narrator", 0.00, 2.80, 0.05),

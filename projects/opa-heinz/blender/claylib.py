@@ -34,8 +34,39 @@ def reset():
     if os.environ.get("PREVIEW"):
         sc.render.resolution_percentage = 50
         sc.cycles.samples = 6
+    sc.cycles.samples = 10 if not os.environ.get("PREVIEW") else 8
+    sc.cycles.max_bounces = 3
+    sc.cycles.diffuse_bounces = 1
+    sc.cycles.glossy_bounces = 1
+    if not os.environ.get("PREVIEW"):
+        sc.render.resolution_percentage = 80  # 576x1024, upscaled in post (same as the reference)
+    sc.cycles.adaptive_threshold = 0.03
+    sc.cycles.use_adaptive_sampling = True
     sc.view_settings.view_transform = 'Standard'
-    sc.view_settings.look = 'Medium High Contrast'
+    for lk in ('Medium Contrast',):
+        try:
+            sc.view_settings.look = lk
+            break
+        except TypeError:
+            pass
+    # thin dark outlines like the reference (Freestyle)
+    sc.render.use_freestyle = True
+    sc.render.line_thickness_mode = 'ABSOLUTE'
+    sc.render.line_thickness = 1.8 * sc.render.resolution_percentage / 100
+    fs = sc.view_layers[0].freestyle_settings
+    fs.crease_angle = math.radians(120)
+    ls = fs.linesets[0]
+    ls.select_by_visibility = True
+    ls.select_by_edge_types = True
+    ls.select_silhouette = True
+    ls.select_border = True
+    ls.select_crease = False
+    ls.select_external_contour = True
+    if ls.linestyle is None:
+        ls.linestyle = bpy.data.linestyles.new("outline")
+    ls.linestyle.color = (0.09, 0.05, 0.04)
+    ls.linestyle.alpha = 0.85
+    ls.linestyle.thickness = 1.0
     w = bpy.data.worlds.new("world")
     sc.world = w
     w.use_nodes = True
