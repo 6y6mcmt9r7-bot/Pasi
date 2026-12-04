@@ -98,13 +98,20 @@ def mix(ep):
     sfx = {f[:-4]: load_wav(os.path.join(ep, "audio/sfx", f)) for f in os.listdir(os.path.join(ep, "audio/sfx"))}
     voice = np.zeros(int((TOTAL + 0.5) * SR), np.float32)
     fx = np.zeros_like(voice)
+    words = json.load(open(os.path.join(ep, "audio/words.json")))
     for sid, s in SEGS.items():
         if s["src"] is None:
             continue
         src = voices[s["src"]]
-        a = int(max(0, s["src_start"] - 0.02) * SR)
-        b = int(min(len(src) / SR, s["src_end"] + 0.06) * SR)
-        at(voice, s["start"] - 0.02, fade(src[a:b], 0.008, 0.04))
+        # cut inside the silences: never reach into the previous or next word of the same take,
+        # otherwise the start of the next word is heard twice (end of this segment + start of the next)
+        ws = words[s["src"]]
+        prev_end = max([w[2] for w in ws if w[2] <= s["src_start"] + 0.02] or [0.0])
+        next_start = min([w[1] for w in ws if w[1] >= s["src_end"] - 0.02] or [len(src) / SR])
+        a_t = max(prev_end + 0.01, s["src_start"] - 0.03)
+        b_t = min(next_start - 0.015, s["src_end"] + 0.08)
+        a, b = int(a_t * SR), int(b_t * SR)
+        at(voice, s["start"] - (s["src_start"] - a_t), fade(src[a:b], 0.006, 0.025))
 
     S = SEGS
     cues = [

@@ -131,18 +131,101 @@ def s01_couch(n):
     S.living_room()
     d = du((-0.78, 0.85, 0.3), seated=True, rot_z=R(-10))
     o = opa((0.85, 0.85, 0.3), seated=True, rot_z=R(12))
-    cam((0, -6.2, 2.0), (0, 0.6, 1.7), 34, [(1, (0, -6.2, 2.0)), (n, (-0.3, -4.6, 2.05))])
-    # sniff: head down over the table, jerk back up, pupils explode, lids snap open
-    C.key_idx(d.body, "rotation_euler", 0, [(1, 0), (8, R(12)), (16, R(12)), (21, R(-6)), (30, 0)])
-    C.key_idx(d.head, "rotation_euler", 0, [(1, 0), (8, R(22)), (16, R(24)), (20, R(-18)), (26, R(-8)), (n, R(-6))])
-    d.pupil_size([(1, 0.75), (17, 0.75), (21, 1.35), (n, 1.3)])
-    d.lids_to([(1, 0.35), (17, 0.35), (20, 0.0), (n, 0.05)])
-    d.wobble(26, n, amp=0.06, period=10, axis=1)
-    # Opa: fist pump, grins, nods
-    o.arm(0, [(1, (0, 0, 0)), (24, (0, 0, 0)), (32, (R(-155), 0, R(12))), (38, (R(-140), 0, R(12))),
-              (44, (R(-160), 0, R(12))), (n, (R(-150), 0, R(12)))])
-    o.nod(32, n, amp=0.08, period=10)
-    o.look([(1, (-15, 0)), (24, (-15, 0)), (28, (0, 0))])
+    bpy = C.bpy
+    nose = [x for x in bpy.data.objects if x.name.startswith("nose") and x.parent == d.head][0]
+
+    home = Vector((-0.78, 0.85, 0.3))
+    BX, HX = R(22), R(24)
+    # clear the left half of the table top for the line
+    for ob in list(bpy.data.objects):
+        p0 = ob.matrix_world.translation
+        if ob.type == 'MESH' and -0.85 < p0.x < 0.15 and -1.0 < p0.y < -0.2 and 0.66 < p0.z < 1.0:
+            bpy.data.objects.remove(ob)
+    d.root.location = (0, 0, 0)
+    d.body.rotation_euler = (BX, 0, 0)
+    d.head.rotation_euler = (HX, 0, 0)
+    bpy.context.view_layer.update()
+    OFF = nose.matrix_world.translation.copy()
+    RY, RZ = -0.52 - OFF.y, 0.93 - OFF.z
+
+    def nose_at(x):
+        d.root.location = (x, RY, RZ)
+        d.body.rotation_euler = (BX, 0, 0)
+        d.head.rotation_euler = (HX, 0, 0)
+        bpy.context.view_layer.update()
+        return nose.matrix_world.translation.copy()
+
+    # --- the line: du slides along it (left -> right), it shrinks toward its right end
+    X0, X1 = -0.45, 0.0
+    pa, pb = nose_at(X0), nose_at(X1)
+    top = 0.647
+    ly = (pa.y + pb.y) / 2
+    white = C.clay("powder", (1.0, 1.0, 1.0), rough=0.9, bump=0.0)
+    white.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    white.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.35
+    anchor = C.empty((pb.x + 0.04, ly, top), "line_anchor")  # right end; line shrinks toward it
+    L = pb.x + 0.04 - (pa.x - 0.04)
+    line = C.box((pb.x + 0.04 - L / 2, ly, top + 0.012), (L, 0.09, 0.035), white, anchor, bevel=0.01, name="line")
+    C.key_idx(anchor, "scale", 0, [(1, 1.0), (3, 1.0), (14, 0.02)])
+    C.keys(anchor, "scale", [(15, (0.02, 1, 1)), (16, (0, 0, 0))])
+    # dark mirror tray under the lines so the powder reads
+    tray_m = C.clay("tray", (0.06, 0.06, 0.08), rough=0.08, bump=0)
+    C.box(((pa.x + pb.x) / 2 + 0.05, ly - 0.1, top - 0.004), (L + 0.3, 0.55, 0.02), tray_m, bevel=0.008, name="tray")
+    # second, untouched line for Opa + bank card + spilled powder
+    C.box(((pa.x + pb.x) / 2 + 0.05, ly - 0.2, top + 0.012), (L * 0.8, 0.06, 0.024), white, bevel=0.01, name="line2")
+    C.box((pb.x + 0.35, ly - 0.05, top + 0.006), (0.3, 0.19, 0.012), C.clay("card", (0.1, 0.45, 0.9), bump=0),
+          bevel=0.01, name="card", rot=(0, 0, R(20)))
+    for i, (dx, dy) in enumerate([(0.1, 0.1), (0.25, -0.12), (-0.1, -0.25), (0.4, 0.15)]):
+        C.sphere((pb.x + dx, ly + dy, top), 0.018, (1.4, 1, 0.4), white, name="crumb")
+
+    # --- rolled banknote under the nose, parented to the head in the leaned pose
+    p = nose_at(X0)
+    note_m = C.clay("banknote", (0.25, 0.75, 0.3), rough=0.6, bump=0.02)
+    tube = C.cyl((p.x, p.y + 0.02, (p.z + top) / 2 - 0.02), 0.045, p.z - top - 0.02, note_m, name="tube", verts=16)
+    C.cyl((p.x, p.y + 0.02, (p.z + top) / 2 - 0.02), 0.048, 0.05, C.clay("noteband", (0.85, 0.75, 0.3), bump=0),
+          tube, name="tubeband", verts=16)
+    C._parent_keep(tube, d.head)
+    C.keys(tube, "scale", [(1, (1, 1, 1)), (15, (1, 1, 1)), (16, (0, 0, 0))])
+    # hand holding it (right arm reaches to the face while leaned)
+    d.arm(0, [(1, (R(-30), 0, R(-8))), (15, (R(-30), 0, R(-8))), (19, (R(-20), 0, R(-10))), (n, (0, 0, R(-5)))])
+
+    # --- body: slide along the line hunched over the table, then get flung back into the couch
+    C.keys(d.root, "location", [(1, (X0, RY, RZ)), (3, (X0, RY, RZ)), (14, (X1, RY, RZ)),
+                                (18, tuple(home + Vector((0, 0.08, 0.12)))), (21, tuple(home)), (n, tuple(home))])
+    C.key_idx(d.body, "rotation_euler", 0, [(1, BX), (14, BX), (18, R(-14)), (22, R(-4)), (26, R(-8)), (n, R(-6))])
+    C.key_idx(d.head, "rotation_euler", 0, [(1, HX), (14, HX), (18, R(-25)), (22, R(-6)), (26, R(-14)), (n, R(-8))])
+    d.pupil_size([(1, 0.7), (15, 0.7), (18, 1.45), (22, 1.3), (n, 1.35)])
+    d.lids_to([(1, 0.55), (15, 0.55), (17, 0.0), (n, 0.02)])
+    d.wobble(26, n, amp=0.07, period=8, axis=1)
+    # powder on the nose tip + white puff
+    d.root.location = home
+    d.body.rotation_euler = (0, 0, 0)
+    d.head.rotation_euler = (0, 0, 0)
+    bpy.context.view_layer.update()
+    tip = nose.matrix_world @ Vector((0, -0.13, -0.06))
+    dust = C.sphere(tuple(tip), 0.045, (1.3, 0.8, 0.7), white, name="nosedust")
+    C._parent_keep(dust, nose)
+    C.keys(dust, "scale", [(1, (0, 0, 0)), (15, (0, 0, 0)), (17, (1.2, 0.7, 0.8))])
+    rnd = random.Random(7)
+    for i in range(9):
+        a = i / 9 * 2 * math.pi
+        pf = C.sphere(tuple(tip), 0.06, (1, 1, 1), white, name="puff")
+        C._parent_keep(pf, d.head)
+        off = Vector((math.cos(a) * 0.35, -0.15 - rnd.uniform(0, 0.2), math.sin(a) * 0.3))
+        C.keys(pf, "scale", [(1, (0, 0, 0)), (16, (0, 0, 0)), (18, (1, 1, 1)), (24, (0.6, 0.6, 0.6)), (27, (0, 0, 0))])
+        C.keys(pf, "location", [(16, pf.location.copy()), (24, pf.location + off)])
+    # --- Opa: watches, then fist pump, grins, nods
+    o.arm(0, [(1, (0, 0, 0)), (22, (0, 0, 0)), (28, (R(-155), 0, R(12))), (34, (R(-140), 0, R(12))),
+              (40, (R(-160), 0, R(12))), (n, (R(-150), 0, R(12)))])
+    o.nod(28, n, amp=0.08, period=10)
+    o.look([(1, (-30, -20)), (18, (-30, -20)), (22, (-15, 0))])
+    # --- camera: close on the table (instantly readable), then pull back to the couch
+    mx = (pa.x + pb.x) / 2
+    c, tgt = cam((mx + 0.6, ly - 2.4, 1.05), (mx, ly + 0.1, 0.95), 30,
+                 [(1, (mx + 0.6, ly - 2.4, 1.05)), (14, (mx + 0.5, ly - 2.2, 1.0)), (17, (mx + 0.7, ly - 2.6, 1.5)),
+                  (30, (-0.1, -5.6, 2.0)), (n, (-0.3, -4.8, 2.05))])
+    C.keys(tgt, "location", [(1, (mx, ly + 0.1, 0.95)), (14, (mx + 0.05, ly + 0.1, 0.95)),
+                             (17, (-0.6, 0.2, 1.7)), (30, (0, 0.6, 1.7))])
 
 
 def s02_car_outside(n):
