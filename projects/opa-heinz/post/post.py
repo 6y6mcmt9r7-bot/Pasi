@@ -115,26 +115,26 @@ def mix(ep):
 
     S = SEGS
     cues = [
-        ("pop", 0.02, -6), ("sniff", shot_t("s01_couch", 4), -2), ("pop", 0.3, -9),
-        ("ding", S["N4"]["start"] + 0.07, -8),
-        ("pop", shot_t("s05_glasses", 13), -6),
-        ("car_pass", shot_t("s06_autobahn50", 2), -4), ("car_pass", shot_t("s06_autobahn50", 11), -5),
-        ("pop", S["N6"]["start"] + 0.9, -8),
-        ("riser", S["N7"]["start"], -7),
-        ("alarm", S["P2"]["end"] - 0.05, -9),
-        ("bloop", shot_t("s10_du_phone", 3), -8), ("bloop", shot_t("s10_du_phone", 9), -8),
-        ("bloop", S["N9b"]["start"] + 0.05, -6), ("ding", S["N9b"]["start"] + 0.4, -9),
-        ("whoosh", S["O1"]["start"] - 0.25, -12),
-        ("horn", S["N11"]["start"], -9), ("cheer", S["N11"]["start"] + 0.1, -12),
-        ("roll", shot_t("s18_kegeln", 22), -10), ("strike", shot_t("s18_kegeln", 40), -6),
-        ("cheer", shot_t("s18_kegeln", 41), -14),
-        ("pop", S["END"]["start"] + 0.05, -6), ("pop", S["END"]["start"] + 0.35, -9),
-        ("pop", S["END"]["start"] + 0.55, -9), ("pop", S["END"]["start"] + 0.75, -9),
+        ("pop", 0.02, -10), ("sniff", shot_t("s01_couch", 3), -3), ("sniff2", shot_t("s01_couch", 15), -4),
+        ("pop", 0.3, -13),
+        ("ding", S["N4"]["start"] + 0.07, -12),
+        ("pop", shot_t("s05_glasses", 13), -10),
+        ("car_pass", shot_t("s06_autobahn50", 1), -6), ("car_pass", shot_t("s06_autobahn50", 30), -9),
+        ("pop", S["N6"]["start"] + 0.9, -12),
+        ("riser", S["N7"]["start"] - 0.3, -10),
+        ("alarm", S["P2"]["end"] - 0.05, -13),
+        ("bloop", shot_t("s10_du_phone", 3), -12), ("bloop", shot_t("s10_du_phone", 9), -12),
+        ("bloop", S["N9b"]["start"] + 0.05, -10), ("ding", S["N9b"]["start"] + 0.4, -14),
+        ("whoosh", S["O1"]["start"] - 0.35, -14),
+        ("horn", S["N11"]["start"], -12), ("cheer", S["N11"]["start"] + 0.1, -15),
+        ("roll", shot_t("s18_kegeln", 22), -9), ("strike", shot_t("s18_kegeln", 40) - 0.01, -6),
+        ("cheer", shot_t("s18_kegeln", 41), -17),
+        ("pop", S["END"]["start"] + 0.05, -10), ("pop", S["END"]["start"] + 0.35, -13),
+        ("pop", S["END"]["start"] + 0.55, -13), ("pop", S["END"]["start"] + 0.75, -13),
     ]
-    for f in (10, 14, 20, 26, 30):
-        cues.append(("squeak", shot_t("s04_mirrors", f), -10))
-    for f in (9, 11, 13, 15):
-        cues.append(("knock", shot_t("s12_rollator", f), -3))
+    for f in (13, 21, 29, 37, 45):
+        cues.append(("squeak", shot_t("s04_mirrors", f), -15))
+    cues.append(("knock", shot_t("s12_rollator", 35), -4))
     for name, t0, g in cues:
         at(fx, t0, sfx[name], g)
     # beds: engine inside the car, road outside
@@ -144,11 +144,11 @@ def mix(ep):
     for sh in inside:
         s = SH[sh]
         seg = np.resize(eng, int((s["end"] - s["start"]) * SR))
-        at(fx, s["start"], fade(seg, 0.03, 0.05), -20)
+        at(fx, s["start"], fade(seg, 0.08, 0.08), -24)
     for sh in ("s06_autobahn50", "s12_rollator"):
         s = SH[sh]
-        n = np.resize(sfx["roll"], int((s["end"] - s["start"]) * SR))
-        at(fx, s["start"], fade(n, 0.05, 0.05), -16)
+        n = np.resize(sfx["road"], int((s["end"] - s["start"]) * SR))
+        at(fx, s["start"], fade(n, 0.08, 0.08), -20)
     # duck effects under speech a little
     env = np.abs(voice)
     k = int(0.05 * SR)
