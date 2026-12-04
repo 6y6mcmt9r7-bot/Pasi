@@ -121,7 +121,7 @@ def mix(ep):
         ("pop", shot_t("s05_glasses", 13), -10),
         ("car_pass", shot_t("s06_autobahn50", 1), -6), ("car_pass", shot_t("s06_autobahn50", 30), -9),
         ("pop", S["N6"]["start"] + 0.9, -12),
-        ("riser", S["N7"]["start"] - 0.3, -10),
+        ("riser", S["N7"]["start"] - 0.3, -10), ("heartbeat", shot_t("s07_pruefer_stare", 18), -7),
         ("alarm", S["P2"]["end"] - 0.05, -13),
         ("bloop", shot_t("s10_du_phone", 3), -12), ("bloop", shot_t("s10_du_phone", 9), -12),
         ("bloop", S["N9b"]["start"] + 0.05, -10), ("ding", S["N9b"]["start"] + 0.4, -14),

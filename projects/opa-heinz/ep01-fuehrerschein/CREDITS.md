@@ -11,6 +11,7 @@ All sound effects are real recordings, trimmed and levelled in `post/build_sfx.p
 - `strike`: "B_2 Bowling ball striking pins.wav" by Yarmonics – https://freesound.org/people/Yarmonics/sounds/441856/
 - `engine`: "Car Driving Interior" by squareal – https://freesound.org/people/squareal/sounds/237374/
 - `road`: "highway ambience" by Lowcat_Sound – https://freesound.org/people/Lowcat_Sound/sounds/535076/
+- `heartbeat`: "Four Heartbeats HQ_BeatSmith.wav" by Lunardrive – https://freesound.org/people/Lunardrive/sounds/22416/
 
 ## Mixkit (Mixkit Sound Effects Free License – https://mixkit.co/license/#sfxFree)
 

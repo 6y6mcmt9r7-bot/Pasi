@@ -24,6 +24,7 @@ SOURCES = {
     "strike":   ("fs", 441856, None, "fs-441856_strike.mp3", 0.76, 3.6, 0.003, 0.4),
     "engine":   ("fs", 237374, None, "fs-237374_engine.mp3", 10.0, 40.0, 0.2, 0.2),
     "road":     ("fs", 535076, None, "fs-535076_highway.mp3", 20.0, 50.0, 0.2, 0.2),
+    "heartbeat": ("fs", 22416, None, "fs-22416_heartbeat.mp3", 0.0, 2.6, 0.0, 0.5),
     "pop":      ("mk", 2358, None, "mk-2358_pop.wav", 0.0, None, 0.0, 0.03),
     "ding":     ("mk", 586, None, "mk-586_ding.wav", 0.0, None, 0.0, 0.1),
     "car_pass": ("mk", 1538, None, "mk-1538_car_pass.wav", 0.4, 3.0, 0.05, 0.3),

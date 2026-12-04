@@ -300,18 +300,64 @@ def s06_autobahn50(n):
 
 
 def s07_pruefer_stare(n):
+    """'Der Prüfer schaut dir tief in die Augen': he turns to the lens, the camera crawls into his eyes
+    (extreme close-up, eyes fill the frame, veins creep in), then pulls back for 'Warum schwitzen Sie so?'."""
     d, p, props = interior(n)
-    C.key_idx(p.head, "rotation_euler", 2, [(1, R(-14))])
-    p.look([(1, (22, 0))])
-    p.pupil_size([(1, 1.0), (40, 0.6)])
-    p.lids_to([(1, 0.0), (40, 0.35)])
-    for b in p.brows:
-        C.key_idx(b, "location", 2, [(1, b.location[2]), (40, b.location[2] - 0.05)])
-    speak(p, "P1")
-    hw = head_world(p)
     t0 = seg_f("P1")
-    cam((hw.x - 0.2, hw.y - 4.4, hw.z), (hw.x, hw.y, hw.z - 0.15), 40,
-        [(1, (hw.x - 0.2, hw.y - 4.4, hw.z)), (t0, (hw.x - 0.1, hw.y - 3.3, hw.z)), (n, (hw.x - 0.1, hw.y - 3.1, hw.z))])
+    # head + eyes: from the road straight into the lens, then lean in
+    C.key_idx(p.head, "rotation_euler", 2, [(1, R(22)), (8, R(22)), (17, 0)])
+    p.look([(1, (28, -4)), (8, (28, -4)), (15, (0, 0))])
+    p.pupil_size([(1, 1.0), (20, 1.0), (44, 0.82), (n, 0.82)])
+    p.lids_to([(1, 0.05), (20, 0.05), (40, 0.14), (n, 0.14)])
+    for b in p.brows:
+        C.key_idx(b, "location", 2, [(1, b.location[2]), (20, b.location[2]), (44, b.location[2] - 0.07)])
+        C.key_idx(b, "rotation_euler", 1, [(1, 0), (20, 0), (44, R(-14) if b.location[0] < 0 else R(14))])
+    # pupils contract to pin points while he stares
+    for ig in p.pupils:
+        for ch in ig.children:
+            if ch.name.startswith("pupil"):
+                C.keys(ch, "scale", [(1, (1, 1, 1)), (24, (1, 1, 1)), (40, (0.55, 0.55, 1.01)), (n, (0.55, 0.55, 1.01))])
+    p.lids = []  # no blinking: he does not blink
+    # bloodshot eyes: thin red veins that grow in during the push
+    vein_m = C.clay("vein", (0.8, 0.08, 0.08), rough=0.4, bump=0)
+    rnd = random.Random(4)
+    C.bpy.context.view_layer.update()
+    for ep in p.eyes:
+        c = ep.matrix_world.translation.copy()
+        er = 0.2
+        for i in range(8):
+            ang = rnd.uniform(0, 2 * math.pi)
+            d0 = Vector((math.cos(ang) * 0.95, -0.28, math.sin(ang) * 0.95)).normalized()
+            d1 = Vector((math.cos(ang) * 0.6, -0.8, math.sin(ang) * 0.6)).normalized()
+            p0, p1 = c + d0 * er * 1.0, c + d1 * er * 1.0
+            v = C.capsule(tuple(p0), tuple(p1), 0.0065, vein_m, None, "vein")
+            C._parent_keep(v, ep)
+            C.keys(v, "scale", [(1, (0, 0, 0)), (22 + i * 2, (0, 0, 0)), (32 + i * 2, (1, 1, 1))])
+    # camera: medium -> both eyes ('tief') -> crawl into one eye ('Augen') -> hold -> snap back for the line
+    sc = C.bpy.context.scene
+    sc.frame_set(44)
+    e = (p.eyes[0].matrix_world.translation + p.eyes[1].matrix_world.translation) / 2
+    e1 = p.eyes[0].matrix_world.translation.copy()  # one eye fills the frame
+    if e1.x > e.x:
+        e1 = p.eyes[1].matrix_world.translation.copy()
+    sc.frame_set(1)
+    hw = head_world(p)
+    far = (hw.x - 0.15, hw.y - 4.2, hw.z + 0.05)
+    both = (e.x, e.y - 2.15, e.z + 0.03)
+    one = (e1.x, e1.y - 1.0, e1.z)
+    c, tgt = cam(far, (hw.x, hw.y, hw.z - 0.15), 40, [(1, far), (17, (hw.x - 0.1, hw.y - 3.8, hw.z + 0.05)), (30, both),
+                                                     (44, one), (t0, (one[0], one[1] + 0.06, one[2])),
+                                                     (t0 + 5, (hw.x - 0.1, hw.y - 2.9, hw.z)), (n, (hw.x - 0.1, hw.y - 2.7, hw.z))],
+                 fstop=5.6)
+    C.keys(tgt, "location", [(1, (hw.x, hw.y, hw.z - 0.15)), (17, (hw.x, hw.y, hw.z - 0.1)), (30, tuple(e)),
+                             (44, tuple(e1)), (t0, tuple(e1)), (t0 + 5, (hw.x, hw.y, hw.z - 0.15))])
+    C.keys(c.data, "lens", [(1, 40), (17, 40), (30, 50), (44, 50), (t0, 52), (t0 + 5, 40)])
+    # tiny tremor while holding on the eye
+    for f in range(45, t0, 2):
+        k = (f - 44) / (t0 - 44)
+        c.location = (one[0] + rnd.uniform(-0.004, 0.004), one[1] + 0.06 * k, one[2] + rnd.uniform(-0.004, 0.004))
+        c.keyframe_insert("location", frame=f)
+    speak(p, "P1")
 
 
 def s08_du_sitzheizung(n):
