@@ -37,10 +37,25 @@ SOURCES = {
 }
 
 
+SOURCES_EP02 = {
+    "sizzle":    ("fs", 353124, None, "fs-353124_sizzle.mp3", 2.0, 6.0, 0.2, 0.4),
+    "breath":    ("fs", 163383, None, "fs-163383_breath.mp3", 0.0, None, 0.05, 0.2),
+    "creak":     ("fs", 219499, None, "fs-219499_creak.mp3", 0.0, None, 0.0, 0.08),
+    "drip":      ("fs", 221091, None, "fs-221091_drip.mp3", 0.0, None, 0.0, 0.02),
+    "partyhorn": ("fs", 170583, None, "fs-170583_partyhorn.mp3", 0.0, None, 0.0, 0.1),
+    "magic":     ("mk", 2350, None, "mk-2350_magic.wav", 0.0, None, 0.0, 0.2),
+}
+# EP02 also reuses these EP01 sounds (same recordings, same trims)
+SHARED = ["pop", "ding", "bloop", "whoosh", "riser", "heartbeat", "cheer", "horn", "sniff2"]
+
+
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
+    shared = os.path.join(os.path.dirname(EP), "ep01-fuehrerschein", "audio/assets/raw", fn)
+    if os.path.exists(shared):
+        return shared
     os.makedirs(RAW, exist_ok=True)
     if src == "mk":
         url = MK.format(id=sid)
@@ -63,7 +78,11 @@ def load(path):
 def main():
     import wave
     os.makedirs(OUT, exist_ok=True)
-    for name, (src, sid, _, fn, a, b, fi, fo) in SOURCES.items():
+    table = SOURCES
+    if "ep02" in EP:
+        table = dict(SOURCES_EP02)
+        table.update({k: SOURCES[k] for k in SHARED})
+    for name, (src, sid, _, fn, a, b, fi, fo) in table.items():
         x = load(fetch(src, sid, fn))
         x = x[int(a * SR): int(b * SR) if b else None]
         x = x - np.mean(x)

@@ -226,7 +226,8 @@ class Char:
             sphere((0.69, 0.0, hz + 0.02), 0.07, (0.7, 1, 1.2), clay("aid", (0.85, 0.65, 0.55), gloss=True), H, name="aid")
 
         # brows (thick clay sausages)
-        hair_rgb = {'curly': (0.2, 0.11, 0.06), 'neat': (0.14, 0.09, 0.06), 'old': (0.92, 0.92, 0.9)}[hair]
+        hair_rgb = {'curly': (0.2, 0.11, 0.06), 'neat': (0.14, 0.09, 0.06), 'old': (0.92, 0.92, 0.9),
+                    'bun': (0.42, 0.16, 0.07)}[hair]
         brow_m = clay(name + "_brow", hair_rgb if hair != 'curly' else (0.1, 0.06, 0.04), bump=0.02)
         self.brows = []
         for sx in (-0.25, 0.25):
@@ -274,6 +275,18 @@ class Char:
             sphere((0.1, -0.42, hz + 0.47), 0.3, (1.6, 0.6, 0.38), hm, H, name="fringe")
             for sx in (-0.6, 0.6):
                 sphere((sx, 0.02, hz + 0.15), 0.12, (0.5, 0.9, 1.3), hm, H, name="side")
+        elif hair == 'bun':  # strict teacher: tight dome, side fringe, big bun on top-back
+            hm = clay(name + "_hair", (0.42, 0.16, 0.07), rough=0.45, bump=0.03)
+            sphere((0, 0.08, hz + 0.08), 0.69, (1.0, 1.0, 0.9), hm, H, name="hairdome")
+            sphere((-0.18, -0.44, hz + 0.44), 0.32, (1.5, 0.55, 0.4), hm, H, name="fringe").rotation_euler[1] = R(12)
+            for sx in (-0.62, 0.62):
+                sphere((sx, 0.08, hz - 0.05), 0.16, (0.55, 1.0, 1.6), hm, H, name="side")
+            sphere((0, 0.38, hz + 0.68), 0.33, (1, 1, 0.9), hm, H, name="bun")
+            torus((0, 0.3, hz + 0.6), 0.2, 0.04, clay("scrunchie", (0.6, 0.15, 0.5), bump=0), H, rot=(R(55), 0, 0),
+                  name="scrunchie")
+            for sx in (-0.67, 0.67):
+                sphere((sx, -0.02, hz - 0.22), 0.05, (1, 1, 1), clay("earring", (0.95, 0.8, 0.3), gloss=True), H,
+                       name="earring")
         elif hair == 'old':
             hm = clay("whitehair", (0.93, 0.93, 0.9), bump=0.03)
             for sx in (-0.58, 0.58):

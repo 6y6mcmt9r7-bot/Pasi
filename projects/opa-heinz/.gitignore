@@ -7,3 +7,7 @@ renders/shots_v1/
 renders/shots_old_s01/
 ep01-fuehrerschein/audio/assets/raw/
 renders/shots_old_s07/
+ep02-elternabend/audio/assets/raw/
+renders/ep02/
+ep02-elternabend/build/preview_*.png
+ep02-elternabend/build/mix.wav

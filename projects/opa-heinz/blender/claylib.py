@@ -715,3 +715,57 @@ def render_shot(outdir, f0, f1):
     sc.render.use_overwrite = False  # resume: keep frames already on disk
     sc.render.use_placeholder = False
     bpy.ops.render.render(animation=True)
+
+
+def outline_hulls(thickness=0.014, max_dim=7.0, color=(0.09, 0.05, 0.04)):
+    """Cheap toon outlines (inverted hull): a flipped, slightly larger shell per mesh whose camera-facing side is
+    transparent, so only the rim shows. About half the cost of Freestyle in Cycles."""
+    m = bpy.data.materials.get("outline_hull")
+    if m is None:
+        m = bpy.data.materials.new("outline_hull")
+        m.use_nodes = True
+        nt = m.node_tree
+        for nd in list(nt.nodes):
+            nt.nodes.remove(nd)
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (*color, 1)
+        em.inputs["Strength"].default_value = 1.0
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        inv = nt.nodes.new("ShaderNodeMath")
+        inv.operation = 'SUBTRACT'
+        inv.inputs[0].default_value = 1.0
+        nt.links.new(lp.outputs["Is Camera Ray"], inv.inputs[1])
+        mx = nt.nodes.new("ShaderNodeMath")
+        mx.operation = 'MAXIMUM'
+        nt.links.new(geo.outputs["Backfacing"], mx.inputs[0])
+        nt.links.new(inv.outputs["Value"], mx.inputs[1])
+        nt.links.new(mx.outputs["Value"], mix.inputs["Fac"])  # only camera rays see the dark rim
+        nt.links.new(em.outputs["Emission"], mix.inputs[1])
+        nt.links.new(tr.outputs["BSDF"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    done = set()
+    for o in bpy.data.objects:
+        if o.type not in ('MESH', 'FONT') or o.data in done:
+            continue
+        if max(o.dimensions) > max_dim or min(o.dimensions) < 1e-4 and o.type == 'MESH' and len(o.data.polygons) <= 1:
+            continue
+        if o.type == 'FONT':
+            continue
+        done.add(o.data)
+        mats = o.data.materials
+        if len(mats) == 0:
+            continue
+        if m.name not in [x.name for x in mats if x]:
+            mats.append(m)
+        s = o.modifiers.new("hull", 'SOLIDIFY')
+        sc = max(o.scale) if max(o.scale) > 0 else 1.0
+        s.thickness = thickness / sc
+        s.offset = 1.0
+        s.use_flip_normals = True
+        s.use_rim = False
+        s.material_offset = len(mats) - 1
+    return m
