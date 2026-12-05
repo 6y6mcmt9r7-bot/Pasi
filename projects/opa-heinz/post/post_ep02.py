@@ -376,6 +376,8 @@ _cache = {}
 def base_image(t):
     shot, f = frame_for(t)
     p = os.path.join(PROJ, "renders/ep02", shot, f"{f:04d}.png")
+    if not os.path.exists(p) and f > 1:  # rendered on twos: hold the previous frame
+        p = os.path.join(PROJ, "renders/ep02", shot, f"{f - 1:04d}.png")
     if p not in _cache:
         _cache.clear()
         if os.path.exists(p):

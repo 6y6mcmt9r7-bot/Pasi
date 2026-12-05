@@ -1,3 +1,4 @@
+import os
 """Clay-style building blocks for the 'Opa Heinz' shorts (Blender 5.x, bpy).
 
 Everything is procedural: characters, props and sets are assembled from
@@ -711,6 +712,7 @@ def phone(loc, parent=None):
 def render_shot(outdir, f0, f1):
     sc = bpy.context.scene
     sc.frame_start, sc.frame_end = f0, f1
+    sc.frame_step = int(os.environ.get("STEP", "1"))  # STEP=2: render on twos (claymation look, half the time)
     sc.render.filepath = outdir.rstrip("/") + "/"
     sc.render.use_overwrite = False  # resume: keep frames already on disk
     sc.render.use_placeholder = False
