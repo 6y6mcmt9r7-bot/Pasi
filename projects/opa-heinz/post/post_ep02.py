@@ -282,6 +282,8 @@ def draw_whatsapp(img, t):
     if not (s9["start"] + 0.6 <= t < s9["end"]):
         return
     age = t - s9["start"] - 0.6
+    full = img
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))  # drawn full size, pasted small below du's face
     d = ImageDraw.Draw(img)
     x0, y0, w, h = 160, 300, 760, 700
     k = ease_pop(age, 0.12, 1.1)
@@ -308,6 +310,10 @@ def draw_whatsapp(img, t):
         d.rounded_rectangle((bx, y, bx + bw, y + 62), 26, fill=(225, 245, 254))
         d.text((bx + bw // 2, y + 33), txt, font=f, fill=(60, 70, 80), anchor="mm")
         y += 80
+    card = img.crop((x0 - 10, y0 - 10, x0 + w + 10, y0 + h + 10))
+    sc = 0.74 * k
+    card = card.resize((int(card.width * sc), int(card.height * sc)), Image.LANCZOS)
+    full.alpha_composite(card, (W // 2 - card.width // 2, 1290))
 
 
 def draw_stamp(img, t):
