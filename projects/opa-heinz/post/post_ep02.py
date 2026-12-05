@@ -47,7 +47,7 @@ def _font(size, path=FONT):
 
 # ------------------------------------------------------------------ words ---
 def caption_words(ep):
-    words = json.load(open(os.path.join(ep, "audio/words.json")))
+    words = json.load(open(os.path.join(ep, "audio/words.json"), encoding="utf-8"))
     out = []
     for sid, s in SEGS.items():
         if s["src"] is None:
@@ -117,7 +117,7 @@ def mix(ep):
     sfx = {f[:-4]: load_wav(os.path.join(ep, "audio/sfx", f)) for f in os.listdir(os.path.join(ep, "audio/sfx"))}
     voice = np.zeros(int((TOTAL + 0.5) * SR), np.float32)
     fx = np.zeros_like(voice)
-    words = json.load(open(os.path.join(ep, "audio/words.json")))
+    words = json.load(open(os.path.join(ep, "audio/words.json"), encoding="utf-8"))
     for sid, s in SEGS.items():
         if s["src"] is None:
             continue

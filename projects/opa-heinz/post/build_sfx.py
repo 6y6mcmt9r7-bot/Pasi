@@ -48,14 +48,28 @@ SOURCES_EP02 = {
 # EP02 also reuses these EP01 sounds (same recordings, same trims)
 SHARED = ["pop", "ding", "bloop", "whoosh", "riser", "heartbeat", "cheer", "horn", "sniff2"]
 
+SOURCES_EP03 = {
+    "deflate":   ("fs", 82129, None, "fs-82129_deflate.mp3", 0.3, 2.6, 0.08, 0.25),
+    "inhale":    ("fs", 252225, None, "fs-252225_inhale.mp3", 0.0, None, 0.02, 0.1),
+    "laugh":     ("fs", 401214, None, "fs-401214_laugh.mp3", 0.8, 4.3, 0.05, 0.4),
+    "sob":       ("fs", 643669, None, "fs-643669_sob.mp3", 0.3, 5.7, 0.05, 0.4),
+    "splat":     ("fs", 719131, None, "fs-719131_splat.mp3", 0.0, None, 0.0, 0.05),
+    "clink":     ("fs", 824251, None, "fs-824251_clink.mp3", 0.0, None, 0.0, 0.05),
+    "blower":    ("fs", 332172, None, "fs-332172_blower.mp3", 0.0, 0.85, 0.0, 0.1),
+    "creak":     SOURCES_EP02["creak"],
+    "partyhorn": SOURCES_EP02["partyhorn"],
+}
+SHARED_EP03 = ["pop", "ding", "whoosh", "riser", "cheer", "horn", "bloop"]
+
 
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
-    shared = os.path.join(os.path.dirname(EP), "ep01-fuehrerschein", "audio/assets/raw", fn)
-    if os.path.exists(shared):
-        return shared
+    for other in ("ep01-fuehrerschein", "ep02-elternabend"):
+        shared = os.path.join(os.path.dirname(os.path.abspath(EP)), other, "audio/assets/raw", fn)
+        if os.path.exists(shared):
+            return shared
     os.makedirs(RAW, exist_ok=True)
     if src == "mk":
         url = MK.format(id=sid)
@@ -82,6 +96,9 @@ def main():
     if "ep02" in EP:
         table = dict(SOURCES_EP02)
         table.update({k: SOURCES[k] for k in SHARED})
+    elif "ep03" in EP:
+        table = dict(SOURCES_EP03)
+        table.update({k: SOURCES[k] for k in SHARED_EP03})
     for name, (src, sid, _, fn, a, b, fi, fo) in table.items():
         x = load(fetch(src, sid, fn))
         x = x[int(a * SR): int(b * SR) if b else None]

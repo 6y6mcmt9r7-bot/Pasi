@@ -98,7 +98,7 @@ class Char:
                  pants=(0.55, 0.55, 0.58), shoes=(0.95, 0.95, 0.95), hair='curly', pupils=0.11, mustache=None,
                  glasses=False, cap=False, tie=False, seated=False, rot_z=0.0, belly=1.0, seed=1, tired=False,
                  hearing_aid=False, outfit=None, iris=(0.35, 0.45, 0.55), lids=0.0, piercing=False,
-                 stubble=False, eye_scale=1.0):
+                 stubble=False, eye_scale=1.0, hair_col=None):
         self.name = name
         self.root = empty((0, 0, 0), name + "_root")
         self.body = empty((0, 0, 0), name + "_body", self.root)  # idle sway pivot
@@ -228,7 +228,9 @@ class Char:
         # brows (thick clay sausages)
         hair_rgb = {'curly': (0.2, 0.11, 0.06), 'neat': (0.14, 0.09, 0.06), 'old': (0.92, 0.92, 0.9),
                     'bun': (0.42, 0.16, 0.07)}[hair]
-        brow_m = clay(name + "_brow", hair_rgb if hair != 'curly' else (0.1, 0.06, 0.04), bump=0.02)
+        if hair_col:
+            hair_rgb = hair_col
+        brow_m = clay(name + "_brow", hair_rgb if (hair != 'curly' or hair_col) else (0.1, 0.06, 0.04), bump=0.02)
         self.brows = []
         for sx in (-0.25, 0.25):
             b = capsule((sx - 0.11, fy + 0.05, hz + 0.36), (sx + 0.11, fy + 0.05, hz + 0.37), 0.045, brow_m, H, "brow")
@@ -254,7 +256,7 @@ class Char:
         # ---------------- hair
         rnd = random.Random(seed)
         if hair == 'curly':
-            hm = clay(name + "_hair", (0.11, 0.055, 0.03), rough=0.4, bump=0.02)
+            hm = clay(name + "_hair", hair_col or (0.11, 0.055, 0.03), rough=0.4, bump=0.02)
             pts = []
             for i in range(160):
                 th = rnd.uniform(0, 2 * math.pi)
@@ -270,13 +272,13 @@ class Char:
                 c = Vector((0, 0.04, hz + 0.06)) + Vector((d.x * 0.7, d.y * 0.7, d.z * 0.64))
                 sphere(c, rnd.uniform(0.19, 0.25), mat=hm, parent=H, seg=20, name="curl")
         elif hair == 'neat':
-            hm = clay(name + "_hair", (0.14, 0.09, 0.06), rough=0.4, bump=0.02)
+            hm = clay(name + "_hair", hair_rgb, rough=0.4, bump=0.02)
             dome = sphere((0, 0.06, hz + 0.1), 0.68, (1.0, 1.0, 0.86), hm, H, name="hairdome")
             sphere((0.1, -0.42, hz + 0.47), 0.3, (1.6, 0.6, 0.38), hm, H, name="fringe")
             for sx in (-0.6, 0.6):
                 sphere((sx, 0.02, hz + 0.15), 0.12, (0.5, 0.9, 1.3), hm, H, name="side")
         elif hair == 'bun':  # strict teacher: tight dome, side fringe, big bun on top-back
-            hm = clay(name + "_hair", (0.42, 0.16, 0.07), rough=0.45, bump=0.03)
+            hm = clay(name + "_hair", hair_rgb, rough=0.45, bump=0.03)
             sphere((0, 0.08, hz + 0.08), 0.69, (1.0, 1.0, 0.9), hm, H, name="hairdome")
             sphere((-0.18, -0.44, hz + 0.44), 0.32, (1.5, 0.55, 0.4), hm, H, name="fringe").rotation_euler[1] = R(12)
             for sx in (-0.62, 0.62):
@@ -288,7 +290,7 @@ class Char:
                 sphere((sx, -0.02, hz - 0.22), 0.05, (1, 1, 1), clay("earring", (0.95, 0.8, 0.3), gloss=True), H,
                        name="earring")
         elif hair == 'old':
-            hm = clay("whitehair", (0.93, 0.93, 0.9), bump=0.03)
+            hm = clay("whitehair", hair_col or (0.93, 0.93, 0.9), bump=0.03)
             for sx in (-0.58, 0.58):
                 for dz, dy in ((0.15, 0.1), (0.0, 0.25)):
                     sphere((sx, dy, hz + dz), 0.17, (0.8, 1.2, 1), hm, H, name="tuft")
