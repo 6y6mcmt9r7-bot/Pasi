@@ -510,11 +510,42 @@ def e15_pilzgarten(n):
 
 
 # ------------------------------------------------------------ main ---
+def setup_gpu():
+    """Switch Cycles to the GPU. Tries OPTIX (NVIDIA RTX), CUDA, HIP (AMD), ONEAPI, METAL in that order,
+    or only $GPU_BACKEND if set. Falls back to CPU (with a warning) if none has a device.
+    Returns the backend name or 'CPU'."""
+    sc = C.bpy.context.scene
+    if os.environ.get("GPU_BACKEND", "").upper() == "CPU":
+        sc.cycles.device = "CPU"
+        return "CPU"
+    prefs = C.bpy.context.preferences.addons["cycles"].preferences
+    order = [os.environ["GPU_BACKEND"].upper()] if os.environ.get("GPU_BACKEND") else \
+        ["OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"]
+    for backend in order:
+        try:
+            prefs.compute_device_type = backend
+        except TypeError:  # backend not compiled into this bpy build
+            continue
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == backend]
+        if not gpus:
+            continue
+        for d in prefs.devices:
+            d.use = d.type == backend  # all GPUs of this backend, no CPU co-rendering
+        sc.cycles.device = "GPU"
+        print(f"[gpu] Cycles on {backend}: " + ", ".join(d.name for d in gpus), flush=True)
+        return backend
+    print("[gpu] WARNING: no GPU backend found, rendering on CPU", flush=True)
+    sc.cycles.device = "CPU"
+    return "CPU"
+
+
 def setup_render():
-    """EP02 speed settings: inverted-hull outlines instead of Freestyle, 8 samples."""
+    """EP02 speed settings: inverted-hull outlines instead of Freestyle, GPU, 8 samples ($SAMPLES overrides)."""
     sc = C.bpy.context.scene
     sc.render.use_freestyle = False
-    sc.cycles.samples = 8
+    setup_gpu()
+    sc.cycles.samples = int(os.environ.get("SAMPLES", "8"))
     sc.cycles.transparent_max_bounces = 4
     C.outline_hulls()
 
