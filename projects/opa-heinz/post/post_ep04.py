@@ -169,11 +169,31 @@ def mix(ep):
     amb = sfx["storeamb"]
     bed = np.tile(amb, int((t1 - t0) / (len(amb) / SR)) + 1)[: int((t1 - t0) * SR)]
     at(fx, t0, fade(bed, 0.4, 0.6), -22)
+    # whoosh on every hype cut (cuts with a flash)
+    for c in hype_cuts():
+        at(fx, c - 0.12, sfx["whoosh"], -9)
+    # music: starts on its drop at each span, tape-stop at the end of the speed run
+    song = load_audio(os.path.join(ep, MUSIC_FILE))
+    mus = np.zeros_like(voice)
+    (a0, a1), (b0, b1) = music_spans()
+    d0 = int(MUSIC_DROP * SR)
+    run = song[d0:d0 + int((a1 - a0) * SR)].copy()
+    ts = int(0.7 * SR)                                       # tape stop: playback rate falls 1 -> 0
+    tail_src = song[d0 + len(run) - ts: d0 + len(run) + ts]
+    rate = np.linspace(1, 0, ts) ** 1.3
+    pos = np.cumsum(rate)
+    tail = np.interp(pos, np.arange(len(tail_src)), tail_src)
+    run[-ts:] = tail * np.linspace(1, 0.6, ts)
+    at(mus, a0, fade(run, 0.004, 0.02))
+    end = song[d0:d0 + int((b1 - b0) * SR)]
+    at(mus, b0, fade(end, 0.004, 0.8), -2)
     env = np.abs(voice)
     k = int(0.05 * SR)
     env = np.convolve(env, np.ones(k) / k, mode="same")
     duck = 1 - 0.35 * np.clip(env / 0.05, 0, 1)
-    out = voice + fx * duck
+    mduck = 1 - 0.6 * np.clip(env / 0.04, 0, 1)
+    mus *= 10 ** (-7 / 20) / max(1e-6, np.sqrt(np.mean(song[d0:d0 + 10 * SR] ** 2)) / 0.1)
+    out = voice + fx * duck + mus * mduck
     out /= max(1e-6, np.max(np.abs(out))) / 0.95
     path = os.path.join(ep, "build/mix.wav")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -301,11 +321,7 @@ def draw_speed(img, t):
     k = min(1.0, (t - t0) / 0.15) * min(1.0, (t1 - t) / 1.5)
     strong = (SH["f04_rennen"]["start"] <= t < SH["f04_rennen"]["end"]) or \
              (SH["f07_aufbau"]["start"] <= t < SH["f07_aufbau"]["end"])
-    beat = abs(math.sin(math.pi * 2.4 * (t - t0))) ** 4
-    z = 1 + (0.035 + (0.02 if strong else 0)) * beat * k
-    if z > 1.001:
-        cw, ch = int(W / z), int(H / z)
-        img = img.crop(((W - cw) // 2, (H - ch) // 2, (W - cw) // 2 + cw, (H - ch) // 2 + ch)).resize((W, H), Image.BILINEAR)
+    beat = beat_env(t)
     a = np.asarray(img).astype(np.int16)
     out = a.copy()
     off = int(round((5 + 4 * beat) * k))
@@ -329,6 +345,78 @@ def draw_speed(img, t):
         d.line((p0, p1), fill=(255, 255, 255, 170), width=int(rnd.uniform(3, 9)))
     img.alpha_composite(lay)
     return img
+
+
+# ------------------------------------------------------------- hype layer ---
+# music: Mixkit "Need for speed" (369). Its bass drop sits at MUSIC_DROP s, beats every MUSIC_BEAT s.
+MUSIC_FILE = "audio/assets/raw/mk-369_needforspeed.mp3"
+MUSIC_DROP, MUSIC_BEAT = 13.704, 0.4295
+
+
+def music_spans():
+    """(timeline start, timeline end) of the music runs; each starts on the track's drop."""
+    a = (wn(8.365) + 0.05, SH["f11_opakommt"]["start"])   # 2nd lick -> Opa arrives (tape stop)
+    b = (SEGS["O3"]["start"] + 0.35, TOTAL)                # HEINZ REGELT stamp -> end card
+    return [a, b]
+
+
+def beat_env(t):
+    """1 on a music beat, decays fast; 0 outside the music."""
+    for t0, t1 in music_spans():
+        if t0 <= t < t1:
+            ph = (t - t0) % MUSIC_BEAT
+            return math.exp(-ph / 0.09)
+    return 0.0
+
+
+def cut_times():
+    return [s["start"] for s in SHOTS[1:]]
+
+
+HYPE_CUTS = None
+
+
+def hype_cuts():
+    """Cuts that get a white flash + whoosh: every cut while the music runs, plus the stamp."""
+    global HYPE_CUTS
+    if HYPE_CUTS is None:
+        sp = music_spans()
+        HYPE_CUTS = [c for c in cut_times() if any(a + 0.2 <= c < b - 0.05 for a, b in sp)]
+    return HYPE_CUTS
+
+
+def camera(img, t, words):
+    """Virtual camera on the rendered frame: slow push-in per shot, punch-in on highlighted words,
+    beat pulse + handheld shake while the speed music runs."""
+    shot = next(s for s in SHOTS if s["start"] <= t < s["end"] or s is SHOTS[-1])
+    p = min(1.0, max(0.0, (t - shot["start"]) / max(0.1, shot["end"] - shot["start"])))
+    z = 1.0 + 0.05 * p                                      # slow push-in
+    for w, a, b in words:                                   # punch on highlighted words
+        if a <= t < a + 0.3 and w.upper().strip(".,!?") in HIGHLIGHT:
+            z += 0.07 * math.exp(-(t - a) / 0.07)
+    be = beat_env(t)
+    speed = any(a <= t < b for a, b in music_spans()[:1])
+    dx = dy = 0.0
+    if be or speed:
+        z += 0.04 + 0.05 * be
+        if speed:
+            rnd = np.random.default_rng(int(t * FPS) + 7)
+            amp = 14 + 22 * be
+            dx, dy = rnd.uniform(-amp, amp), rnd.uniform(-amp, amp)
+    if z < 1.001 and not dx:
+        return img
+    cw, ch = W / z, H / z
+    x0 = min(max(0, (W - cw) / 2 + dx), W - cw)
+    y0 = min(max(0, (H - ch) / 2 + dy), H - ch)
+    return img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H), Image.BILINEAR)
+
+
+def draw_flash(img, t):
+    for c in hype_cuts() + [music_spans()[1][0]]:
+        if c <= t < c + 0.13:
+            a = int(230 * (1 - (t - c) / 0.13))
+            img.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, a)))
+            return
 
 
 def draw_stopwatch(img, t):
@@ -490,7 +578,8 @@ def base_image(t):
 
 
 def compose(t, words):
-    img = draw_speed(base_image(t).convert("RGBA"), t)
+    img = draw_speed(camera(base_image(t), t, words).convert("RGBA"), t)
+    draw_flash(img, t)
     draw_spiral(img, t)
     draw_letterbox(img, t)
     draw_title(img, t)
