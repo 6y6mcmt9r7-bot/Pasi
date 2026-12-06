@@ -22,6 +22,17 @@ SCRIPTS = {
     "opa": ["Nur ein Regal.", "Und Köttbullar.", "Guck mal hier, Junge.", "Hin und her.", "Hin und her.",
             "Heinz regelt."],
 }
+SCRIPTS_EP05 = {
+    "narrator": ["Montag.", "Du musst vor Gericht.", "Wegen Falschparken.", "Auf dem Klo nimmst du Ketamin.",
+                 "Mit dem Haustürschlüssel.", "Der Gerichtssaal ist plötzlich drei Kilometer lang.", "Du stehst auf.",
+                 "Es dauert vier Minuten.", "Du bist jetzt ein Stuhl.", "Ein Schöffe setzt sich auf dich.",
+                 "Opa Heinz hupt.", "Opa Heinz klaut den Hammer.", "Opa Heinz wird verhaftet.",
+                 "Du wirst freigesprochen.", "Als Stuhl.", "Opa baut die Zelle ab.", "Mit dem Inbusschlüssel."],
+    "opa": ["Ich mach deinen Anwalt.", "Ich hab jede Gerichtsshow geguckt.", "Einspruch!", "Gegen alles!",
+            "Heinz regelt."],
+    "richterin": ["Der Angeklagte möge sich erheben.", "Herr Verteidiger,", "ist Ihr Mandant ein Möbelstück?",
+                  "Wogegen?"],
+}
 # spoken length weight of a word (digits are read as words)
 SPOKEN = {"40": "vierzig", "14": "vierzehn"}
 
@@ -45,7 +56,8 @@ def chunks(path, noise="-38dB", d=0.13):
 
 def main(adir):
     res = {}
-    for src, phrases in SCRIPTS.items():
+    scripts = SCRIPTS_EP05 if "ep05" in os.path.abspath(adir) else SCRIPTS
+    for src, phrases in scripts.items():
         ch = chunks(os.path.join(adir, src + ".mp3"))
         if len(ch) != len(phrases):
             raise SystemExit(f"{src}: {len(ch)} chunks vs {len(phrases)} phrases: {ch}")

@@ -23,3 +23,8 @@ ep04-ikea/build/mix.wav
 ep04-ikea/build/*_share.mp4
 ep03-familienfeier/build/*_share.mp4
 ep02-elternabend/build/*_share.mp4
+renders/ep05/
+ep05-gericht/audio/assets/raw/
+ep05-gericht/build/preview_*.png
+ep05-gericht/build/mix.wav
+ep05-gericht/build/*_share.mp4
