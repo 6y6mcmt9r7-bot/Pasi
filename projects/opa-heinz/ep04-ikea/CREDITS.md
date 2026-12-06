@@ -26,3 +26,6 @@ All sound effects are real recordings, trimmed and levelled in `post/build_sfx.p
 
 Voices: ElevenLabs (Lars, Andy, Reinhardt). Music: none.
 The store in the video is a generic, made-up furniture store ("HEJ MÖBEL"), no real logos.
+
+## Musik
+- 'Need for speed' - Mixkit Track 369 (https://assets.mixkit.co/music/369/369.mp3), Mixkit Stock Music Free License. Ab dem Drop (13,7 s) unter dem Speed-Teil und am Ende.
