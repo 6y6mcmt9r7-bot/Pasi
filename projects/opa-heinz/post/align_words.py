@@ -1,0 +1,68 @@
+"""Local word timings for a voice take when no transcript is available.
+
+The take's script is split into phrases (one per spoken chunk). ffmpeg silencedetect finds the chunks;
+words inside a chunk get times proportional to their length. Good enough for captions and for cutting at pauses.
+Usage: python align_words.py <audio_dir>   (reads SCRIPTS below, writes <audio_dir>/words.json)
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+SCRIPTS = {
+    "narrator": ["Samstag.", "Opa Heinz will mit dir zu IKEA.", "Nur ein Regal kaufen.",
+                 "Auf dem Parkplatz nimmst du eine Fingerspitze Speed.", "Dann noch eine.",
+                 "Du rennst in vier Minuten durch die komplette Ausstellung.", "Zweimal.",
+                 "Du kaufst 40 Regale.", "Und eine Küche.", "Bar.", "Du baust alles direkt im Laden auf.",
+                 "Ohne Anleitung.", "Du sortierst die Teelichter nach Farbe.", "Sie sind alle weiß.",
+                 "Dann kommt Opa Heinz.", "Langsam.", "Mit dem Inbusschlüssel.", "Du schläfst 14 Stunden.",
+                 "Im Ausstellungsbett.", "Opa kriegt das Regal umsonst."],
+    "bjoern": ["Hej! Kann ich dir irgendwie helfen?", "Das ist eine Ausstellung! Du kannst hier nicht wohnen!"],
+    "opa": ["Nur ein Regal.", "Und Köttbullar.", "Guck mal hier, Junge.", "Hin und her.", "Hin und her.",
+            "Heinz regelt."],
+}
+# spoken length weight of a word (digits are read as words)
+SPOKEN = {"40": "vierzig", "14": "vierzehn"}
+
+
+def chunks(path, noise="-38dB", d=0.13):
+    log = subprocess.run(["ffmpeg", "-v", "info", "-i", path, "-af", f"silencedetect=noise={noise}:d={d}", "-f",
+                          "null", "-"], capture_output=True, text=True).stderr
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                               capture_output=True, text=True).stdout)
+    st = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", log)]
+    en = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
+    out, t = [], 0.03
+    for a, b in zip(st, en):
+        if a - t > 0.1:
+            out.append((t, a))
+        t = b
+    if dur - t > 0.1:
+        out.append((t, dur))
+    return out
+
+
+def main(adir):
+    res = {}
+    for src, phrases in SCRIPTS.items():
+        ch = chunks(os.path.join(adir, src + ".mp3"))
+        if len(ch) != len(phrases):
+            raise SystemExit(f"{src}: {len(ch)} chunks vs {len(phrases)} phrases: {ch}")
+        words = []
+        for (a, b), ph in zip(ch, phrases):
+            ws = ph.split()
+            wt = [len(SPOKEN.get(w.strip(".,!?"), w.strip(".,!?"))) + 2 for w in ws]
+            tot, t = sum(wt), a
+            for w, k in zip(ws, wt):
+                d = (b - a) * k / tot
+                words.append([w, round(t, 3), round(t + d * 0.92, 3)])
+                t += d
+        res[src] = words
+        print(src, len(words), "words", ch[0], ch[-1])
+    with open(os.path.join(adir, "words.json"), "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

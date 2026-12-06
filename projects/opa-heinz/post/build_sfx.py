@@ -61,12 +61,31 @@ SOURCES_EP03 = {
 }
 SHARED_EP03 = ["pop", "ding", "whoosh", "riser", "cheer", "horn", "bloop"]
 
+SOURCES_EP04 = {
+    "honk":     ("fs", 378902, None, "fs-378902_horn.mp3", 0.55, 1.45, 0.0, 0.08),
+    "honk3":    ("fs", 700138, None, "fs-700138_horn3.mp3", 0.0, 1.05, 0.0, 0.08),
+    "cash":     ("fs", 209578, None, "fs-209578_cash.mp3", 0.0, 1.2, 0.0, 0.15),
+    "snore":    ("fs", 432997, None, "fs-432997_snore.mp3", 6.6, 9.0, 0.1, 0.3),
+    "drill":    ("fs", 383447, None, "fs-383447_drill.mp3", 4.0, 4.9, 0.02, 0.1),
+    "tick":     ("fs", 242008, None, "fs-242008_tick.mp3", 0.0, 5.0, 0.0, 0.2),
+    "run":      ("fs", 365617, None, "fs-365617_run.mp3", 0.2, 3.0, 0.05, 0.2),
+    "boxdrop":  ("fs", 465451, None, "fs-465451_boxdrop.mp3", 10.4, 11.2, 0.0, 0.1),
+    "slurp":    ("fs", 28010, None, "fs-28010_slurp.mp3", 0.15, 0.9, 0.01, 0.08),
+    "bag":      ("fs", 762402, None, "fs-762402_bag.mp3", 0.5, 1.8, 0.02, 0.1),
+    "storeamb": ("fs", 452506, None, "fs-452506_storeamb.mp3", 30.0, 52.0, 0.5, 0.5),
+    "coins":    ("fs", 469182, None, "fs-469182_coins.mp3", 1.1, 2.4, 0.0, 0.15),
+    "paper":    ("fs", 320913, None, "fs-320913_paper.mp3", 0.0, 0.45, 0.0, 0.05),
+    "heartbeat": SOURCES["heartbeat"],
+    "magic":    SOURCES_EP02["magic"],
+}
+SHARED_EP04 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
+
 
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
-    for other in ("ep01-fuehrerschein", "ep02-elternabend"):
+    for other in ("ep01-fuehrerschein", "ep02-elternabend", "ep03-familienfeier"):
         shared = os.path.join(os.path.dirname(os.path.abspath(EP)), other, "audio/assets/raw", fn)
         if os.path.exists(shared):
             return shared
@@ -99,6 +118,9 @@ def main():
     elif "ep03" in EP:
         table = dict(SOURCES_EP03)
         table.update({k: SOURCES[k] for k in SHARED_EP03})
+    elif "ep04" in EP:
+        table = dict(SOURCES_EP04)
+        table.update({k: SOURCES[k] for k in SHARED_EP04})
     for name, (src, sid, _, fn, a, b, fi, fo) in table.items():
         x = load(fetch(src, sid, fn))
         x = x[int(a * SR): int(b * SR) if b else None]

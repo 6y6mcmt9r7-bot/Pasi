@@ -16,3 +16,10 @@ renders/ep03/
 ep03-familienfeier/audio/assets/raw/
 ep03-familienfeier/build/preview_*.png
 ep03-familienfeier/build/mix.wav
+renders/ep04/
+ep04-ikea/audio/assets/raw/
+ep04-ikea/build/preview_*.png
+ep04-ikea/build/mix.wav
+ep04-ikea/build/*_share.mp4
+ep03-familienfeier/build/*_share.mp4
+ep02-elternabend/build/*_share.mp4
