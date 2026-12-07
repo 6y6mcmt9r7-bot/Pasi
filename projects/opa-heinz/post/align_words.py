@@ -42,8 +42,20 @@ SCRIPTS_EP06 = {   # v2 (EP01 style)
     "opa": ["Ich bin der Oberarzt.", "Seit 1971.", "Hier.", "Zwei Paar."],
     "zahnarzt": ["Einmal ganz weit aufmachen!", "Das ist kein Karies.", "Und wer sind Sie?", "Haben Sie überhaupt Zähne?"],
 }
+SCRIPTS_EP07 = {
+    "narrator": ["Du warst die ganze Nacht mit Opa Heinz in der Seniorendisco.", "Und heute kommt die Steuerprüfung.",
+                 "Du bist noch voll auf MDMA.", "Du musst normal wirken.", "Easy.", "Du umarmst den Prüfer.",
+                 "Zwölf Minuten lang.", "Du gibst ihm einen Schuhkarton.", "Und sagst, dass du ihn lieb hast.",
+                 "Du schreibst Opa Heinz.", "Heinz regelt.", "Plötzlich geht dein Kleiderschrank auf.", "Opa Heinz.",
+                 "Mit Krawatte.", "Glückwunsch. Alles abgesetzt.",
+                 "Und dein Prüfer geht jetzt jeden Freitag mit Opa Heinz in die Seniorendisco."],
+    "opa": ["Ich bin das Finanzamt.", "Seit 1971.", "Spesen.", "Seniorendisco."],
+    "pruefer": ["Ich bräuchte dann Ihre Belege.", "Hier fehlen achtzigtausend Euro.", "Und wer sind Sie?",
+                "Und die achtzigtausend Euro?"],
+}
+CHUNK_D = {"pruefer": 0.16}   # the Prüfer take has a 0.155 s breath inside 'Hier fehlen ... Euro'
 # spoken length weight of a word (digits are read as words)
-SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde", "1971.": "neunzehnhunderteinundsiebzig", "1971": "neunzehnhunderteinundsiebzig"}
+SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde", "MDMA.": "emdeema", "1971.": "neunzehnhunderteinundsiebzig", "1971": "neunzehnhunderteinundsiebzig"}
 
 
 def chunks(path, noise="-38dB", d=0.13):
@@ -66,9 +78,9 @@ def chunks(path, noise="-38dB", d=0.13):
 def main(adir):
     res = {}
     p = os.path.abspath(adir)
-    scripts = SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
+    scripts = SCRIPTS_EP07 if "ep07" in p else SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
     for src, phrases in scripts.items():
-        ch = chunks(os.path.join(adir, src + ".mp3"))
+        ch = chunks(os.path.join(adir, src + ".mp3"), d=CHUNK_D.get(src, 0.13) if "ep07" in p else 0.13)
         if len(ch) != len(phrases):
             raise SystemExit(f"{src}: {len(ch)} chunks vs {len(phrases)} phrases: {ch}")
         words = []
