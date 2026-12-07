@@ -26,7 +26,9 @@ All sound effects are real recordings, trimmed and levelled in `post/build_sfx.p
 
 ## Musik (Freesound, CC0 1.0)
 
-- LSD-Trip (Papier bis Opa kommt): "Groovy psychedelic loop 88bpm" by Robo9418 – https://freesound.org/s/718137/
-- Ab Opas Auftritt bis zum Ende: Electronic Loop "Push'it" - 124bpm by tukyo.eth – https://freesound.org/s/625531/ (wie EP05)
+- Rave (Anfang) und ab Opas Auftritt bis zum Ende: Electronic Loop "Push'it" - 124bpm by tukyo.eth – https://freesound.org/s/625531/ (wie EP05)
+- LSD (ab „voll auf LSD“ bis die Tür aufgeht): "Groovy psychedelic loop 88bpm" by Robo9418 – https://freesound.org/s/718137/
+
+Version 2 (EP01-Stil) nutzt nicht mehr alle Geräusche aus `audio/sfx/` (z. B. Bohrer, Wal); sie bleiben für v1 im Repo.
 
 Voices: ElevenLabs (Lars, Reinhardt, Rupert). Practice ("ZAHNARZT", "DR. BOHR") is generic, no real brand.

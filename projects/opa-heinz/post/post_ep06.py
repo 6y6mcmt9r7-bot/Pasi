@@ -1,4 +1,4 @@
-"""EP06 post (LSD beim Zahnarzt): audio mix + overlays + encode.
+"""EP06 post v2 (LSD beim Zahnarzt, EP01 style): audio mix + overlays + encode.
 
 Overlays: word captions, Normal-o-Meter, title, Opa name card, LSD look (hue cycling, colour split, wave warp,
 breathing) from the tab until Opa walks in, '8 ARME' tag, bite counter 1X..8X, GEKÜNDIGT / 0 LÖCHER /
@@ -26,6 +26,7 @@ import timeline_ep06 as T  # noqa: E402
 W, H, FPS = 1080, 1920, T.FPS
 SR = 48000
 FONT = os.path.join(PROJ, "assets/fonts/LuckiestGuy-Regular.ttf")
+SYM = "C:/Windows/Fonts/seguisym.ttf"
 YELLOW = (255, 212, 0)
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
@@ -37,9 +38,9 @@ MINT = (60, 190, 170)
 SEGS, TOTAL = T.layout()
 SHOTS, _ = T.shot_ranges()
 SH = {s["shot"]: s for s in SHOTS}
-HIGHLIGHT = {"ZAHNARZT", "KONTROLLE", "LSD", "PAPIER", "WAL", "ACHT", "ARME", "AUFMACHEN", "REGENBOGEN", "BOHRER",
-             "SINGT", "MITSINGEN", "OPA", "HEINZ", "GEBISS", "BEISST", "BEIẞT", "ACHTMAL", "KÜNDIGT", "BONBON",
-             "GLAS", "REGELT", "ZÄHNE", "BOHR", "AQUARIUM"}
+HIGHLIGHT = {"RAVE", "OPA", "HEINZ", "ZAHNARZTTERMIN", "LSD", "NORMAL", "EASY", "HAND", "ACHT", "AUFMACHEN",
+             "REGENBOGEN", "KARIES", "REGELT", "TÜR", "KITTEL", "OBERARZT", "1971", "ZÄHNE", "ZWEI", "PAAR",
+             "GLÜCKWUNSCH", "LÖCHER", "DIENSTAG", "RAVEN", "ALLEN"}
 MUSIC_P = "audio/sfx/psych.wav"
 P_BEAT = 60 / 88
 MUSIC_E = os.path.join(PROJ, "ep05-gericht/audio/assets/raw/fs-625531.mp3")
@@ -98,31 +99,26 @@ def shot_f(shot, t):
     return int(round((t - SH[shot]["start"]) * FPS)) + 1
 
 
-# key moments (must match shots_ep06)
-T_TAB = wn(4.933)                              # tab on the tongue
-T_TRIP = wn(6.169) + 0.5                       # the trip kicks in
-T_WAL = wn(8.234)
-T_ACHT = wn(9.698)
-T_REG = wn(11.939)
-T_BOHR = wn(13.445)
-T_SING = wn(14.558)
-T_OPA = SH["f11_opa"]["start"]                 # Opa walks in: trip look + trip music end
-T_GEB = wn(16.974)
-T_HIER = wo(3.263)
-T_KUE = wn(20.796)
-T_BON = wn(22.041)
-T_GLAS = wn(23.737)
-T_REGELT = wo(5.063)
-
-
-def bite_times():
-    s = SH["f13_biss"]
-    n = s["frames"]
-    f_be = shot_f("f13_biss", wn(18.093))
-    return [shot_t("f13_biss", int(f_be - 4 + k * (n - 6 - f_be + 4) / 7)) for k in range(8)]
-
-
-BITES = bite_times()
+# key moments (must match shots_ep06 v2)
+T_OPA1 = wn(1.451)
+T_ZA = wn(3.922)
+T_LSD = wn(5.928)
+T_NORMAL = wn(6.976)
+T_EASY = wn(7.99)
+T_HAND = wn(9.841)
+T_ACHT = wn(10.373)
+T_AUF = wn(11.947)
+T_REG = wn(12.515)
+T_PL = wn(16.164)                              # 'Plötzlich geht die Tür auf' – door flies open 4 frames later
+T_TUER = shot_t("s12_tuer", shot_f("s12_tuer", T_PL) + 4)
+T_OPADOOR = wn(17.579)
+T_KITTEL = wn(18.647)
+T_OBER = wo(0.927)
+T_1971 = wo(2.137)
+T_HIER = wo(4.275)
+T_ZWEI = wo(4.835)
+T_GLUCK = wn(19.208)
+T_RAVE2 = SH["s18_rave"]["start"]
 
 
 # ------------------------------------------------------------------ audio ---
@@ -176,61 +172,55 @@ def mix(ep):
         at(voice, s["start"] - (s["src_start"] - a_t), clip)
 
     fr = shot_t
-    f02 = SH["f02_gebiss"]
-    t_teeth = fr("f02_gebiss", shot_f("f02_gebiss", wo(2.095)) + 3)
-    f_wa = shot_f("f04_wal", T_WAL)
-    f_ku = shot_f("f14_kuendigt", T_KUE)
-    f_hi = shot_f("f12_bohrmal", T_HIER)
-    f_r = shot_f("f15_glas", T_REGELT)
+    f_op = shot_f("s12_tuer", T_OPADOOR)
+    f_end = shot_f("s18_rave", SEGS["END"]["start"])
     cues = [
-        ("pop", 0.02, -10),
-        ("honk3", wn(1.844) + 2 / FPS, -6),
-        ("pop", t_teeth - 2 / FPS, -8), ("chatter", t_teeth, -8), ("ding", wo(2.659) + 0.05, -12),
-        ("snore", SH["f03_lsd"]["start"] + 0.2, -16),
-        ("pop", wn(4.384) + 2 / FPS, -10), ("slurp", T_TAB - 0.15, -8), ("bloop", wn(6.169) + 9 / FPS, -8),
-        ("heartbeat", T_TRIP - 0.4, -12), ("riser", SH["f04_wal"]["start"] - 1.6, -16),
-        ("bubbles", SH["f04_wal"]["start"], -14),
-        ("boom", T_WAL - 0.05, -6), ("whale", T_WAL + 0.05, -4), ("splash", fr("f04_wal", f_wa + 14), -6),
-        ("ding", SH["f05_naechste"]["start"] + 0.05, -10),
-        ("magic", T_ACHT - 6 / FPS, -8), ("whoosh", T_ACHT - 0.1, -10),
-        ("tools", SH["f07_auf"]["start"] + 0.2, -14),
-        ("magic", T_REG - 0.05, -4), ("riser", T_REG - 0.4, -12), ("cheer", T_REG + 0.5, -20),
-        ("drill", T_BOHR - 0.1, -8),
-        ("bloop", SEGS["Z3"]["start"] + 0.2, -16),
-        ("boom", T_OPA - 0.03, -5), ("whoosh", T_OPA - 0.12, -8), ("honk", wn(15.822), -5),
-        ("honk", wn(15.822) + 5 / FPS, -7),
-        ("chatter", T_GEB, -8), ("ding", T_GEB + 2 / FPS, -10),
-        ("pop", fr("f12_bohrmal", f_hi + 1), -6), ("tools", fr("f12_bohrmal", f_hi + 1), -8),
-        ("chatter", fr("f12_bohrmal", f_hi + 6), -8),
-        ("chatter", SH["f13_biss"]["start"], -10),
-        ("tools", fr("f14_kuendigt", f_ku + 1), -4), ("whoosh", fr("f14_kuendigt", f_ku), -8),
-        ("clang", fr("f14_kuendigt", f_ku + 22), -10), ("slam", fr("f14_kuendigt", f_ku + 24), -4),
-        ("candy", T_BON - 0.1, -6), ("ding", T_BON + 0.05, -10),
-        ("candy", T_GLAS - 0.05, -4), ("ding", T_GLAS + 1 / FPS, -10),
-        ("honk", fr("f15_glas", f_r + 18), -3), ("honk", fr("f15_glas", f_r + 23), -4),
+        ("cheer", 0.0, -16), ("honk", T_OPA1, -6), ("honk", T_OPA1 + 5 / FPS, -8), ("honk", T_OPA1 + 10 / FPS, -7),
+        ("whoosh", SH["s02_morgen"]["start"] - 0.1, -8), ("honk3", T_ZA + 2 / FPS, -6),
+        ("magic", T_LSD - 0.05, -6), ("heartbeat", T_LSD + 0.1, -12),
+        ("pop", T_NORMAL + 2 / FPS, -10), ("ding", T_EASY + 2 / FPS, -8), ("splash", T_EASY + 3 / FPS, -12),
+        ("pop", T_HAND, -8), ("bloop", T_HAND + 3 / FPS, -12),
+        ("tools", SH["s07_auf"]["start"] + 0.2, -16),
+        ("magic", T_REG - 0.05, -4), ("riser", T_REG - 0.4, -12), ("cheer", T_REG + 0.5, -18),
+        ("bloop", SEGS["Z2"]["start"] + 0.1, -16),
+        ("bloop", fr("s10_chat", 3), -12), ("bloop", fr("s10_chat", 11), -12), ("bloop", fr("s10_chat", 19), -12),
+        ("bloop", SEGS["N11"]["start"] + 0.05, -10), ("ding", SEGS["N11"]["start"] + 0.4, -12),
+        ("slam", T_TUER - 1 / FPS, -3), ("boom", T_TUER - 0.03, -8), ("whoosh", T_TUER - 0.1, -10),
+        ("honk", fr("s12_tuer", f_op + 2), -4), ("honk", fr("s12_tuer", f_op + 7), -6),
+        ("ding", T_KITTEL + 1 / FPS, -8),
+        ("ding", T_OBER + 2 / FPS, -8), ("whoosh", T_1971 - 0.1, -10), ("cheer", T_1971 + 0.3, -18),
+        ("pop", T_HIER, -8), ("chatter", T_HIER + 2 / FPS, -8), ("pop", T_ZWEI, -8), ("chatter", T_ZWEI + 2 / FPS, -6),
+        ("ding", T_GLUCK, -8), ("cheer", T_GLUCK + 0.1, -14), ("chatter", SH["s17_gluck"]["start"], -12),
+        ("ouch", SH["s17_gluck"]["start"] + 0.4, -12), ("bite", SH["s17_gluck"]["start"] + 0.3, -12),
+        ("cheer", T_RAVE2, -16),
+        ("honk", fr("s18_rave", f_end + 4), -3), ("honk", fr("s18_rave", f_end + 9), -4),
         ("pop", SEGS["END"]["start"] + 0.05, -10), ("pop", SEGS["END"]["start"] + 0.35, -13),
         ("pop", SEGS["END"]["start"] + 0.55, -13), ("pop", SEGS["END"]["start"] + 0.75, -13),
     ]
-    for k, tb in enumerate(BITES):
-        cues.append(("bite" if k % 2 == 0 else "bite_b", tb - 0.04, -8))
-        cues.append(("ouch2" if k % 3 == 0 else "ouch", tb + 0.08, -10 - (k % 2) * 2))
+    for k in range(8):   # 'Allen acht' – eight quick handshake pops
+        cues.append(("pop", T_ACHT + k * 0.11, -14 + (k % 2) * 2))
+    for f in range(8, f_end - 30, 24):   # Opa honks along at the rave (shots_ep06.s18_rave)
+        cues.append(("honk", fr("s18_rave", f), -12))
     for name, t0, g in cues:
         at(fx, t0, sfx[name], g)
-    # music P: psychedelic loop (one bar at 88 bpm) during the trip, hard stop under the boom at Opa's entrance
+    # music: electro at the rave (start), psychedelic loop from the LSD line to the door, electro again to the end
     mus = np.zeros_like(voice)
-    bar = sfx["psych"][:int(4 * P_BEAT * SR)]
-    n_p = int((T_OPA - T_TRIP + 0.05) * SR)
-    prun = np.tile(bar, n_p // len(bar) + 1)[:n_p]
-    at(mus, T_TRIP, fade(prun, 0.6, 0.04), -9)
-    # music E: electro loop from Opa's entrance to the end
     song = load_audio(MUSIC_E)
-    d0 = int(E_DROP * SR)
-    n_e = int((TOTAL - T_OPA) * SR)
-    run = song[d0:d0 + n_e]
-    if len(run) < n_e:
-        run = np.concatenate([run, song[int(10 * SR):int(10 * SR) + n_e - len(run)]])
-    erms = np.sqrt(np.mean(song[d0:d0 + 10 * SR] ** 2))
-    at(mus, T_OPA, fade(run / max(1e-6, erms) * 0.1, 0.004, 1.0), -6)
+    erms = np.sqrt(np.mean(song[int(E_DROP * SR):int((E_DROP + 10) * SR)] ** 2))
+
+    def electro(t0, t1, fin, fout):
+        d0 = int(E_DROP * SR)
+        n_e = int((t1 - t0) * SR)
+        run = song[d0:d0 + n_e]
+        if len(run) < n_e:
+            run = np.concatenate([run, song[int(10 * SR):int(10 * SR) + n_e - len(run)]])
+        at(mus, t0, fade(run / max(1e-6, erms) * 0.1, fin, fout), -6)
+    electro(0.0, SH["s02_morgen"]["start"] + 0.05, 0.004, 0.08)
+    bar = sfx["psych"][:int(4 * P_BEAT * SR)]
+    n_p = int((T_TUER - T_LSD + 0.05) * SR)
+    prun = np.tile(bar, n_p // len(bar) + 1)[:n_p]
+    at(mus, T_LSD, fade(prun, 0.5, 0.04), -9)
+    electro(T_TUER, TOTAL, 0.004, 1.0)
     env = np.abs(voice)
     k = int(0.05 * SR)
     env = np.convolve(env, np.ones(k) / k, mode="same")
@@ -282,11 +272,10 @@ def draw_caption(img, words, t):
 
 def meter_value(t):
     S = SH
-    pts = [(S["f01_praxis"]["start"] + 1.0, 100), (T_TAB, 100), (T_TAB + 0.3, 80), (T_TRIP, 80), (T_TRIP + 0.5, 55),
-           (T_WAL, 55), (T_WAL + 0.3, 35), (T_ACHT, 35), (T_ACHT + 0.3, 20), (T_REG, 20), (T_REG + 0.3, 8),
-           (T_SING, 8), (T_SING + 0.3, 2), (T_OPA, 2), (T_OPA + 0.3, 30), (BITES[0], 30), (BITES[-1], 50),
-           (T_BON, 50), (T_BON + 0.3, 70), (T_REGELT - 0.3, 80), (T_REGELT, 100)]
-    if t < pts[0][0] or t >= SEGS["END"]["start"]:
+    pts = [(S["s02_morgen"]["start"] + 0.3, 40), (T_LSD, 40), (T_LSD + 0.3, 25), (T_NORMAL, 25), (T_EASY, 25),
+           (T_EASY + 0.3, 60), (T_HAND, 60), (T_ACHT, 30), (T_ACHT + 0.6, 15), (T_REG, 15), (T_REG + 0.3, 3),
+           (T_TUER, 3), (T_TUER + 0.3, 20), (T_OBER, 20), (T_1971 + 0.3, 70), (T_GLUCK, 70), (T_GLUCK + 0.3, 100)]
+    if t < pts[0][0] or t >= T_RAVE2:
         return None
     for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
         if t0 <= t < t1:
@@ -311,7 +300,7 @@ def draw_meter(img, t):
 
 
 def draw_title(img, t):
-    if t >= SH["f01_praxis"]["end"] - 0.1:
+    if t >= SH["s02_morgen"]["end"] - 0.1:
         return
     d = ImageDraw.Draw(img)
     s = ease_pop(t, 0.15)
@@ -320,9 +309,9 @@ def draw_title(img, t):
 
 
 def draw_namecard(img, t):
-    """Opa's card during f02."""
-    t0 = SH["f02_gebiss"]["start"] + 0.25
-    t1 = SH["f02_gebiss"]["end"] - 0.1
+    """Opa's card during the opening rave."""
+    t0 = T_OPA1 + 0.05
+    t1 = SH["s01_rave"]["end"] - 0.05
     if not (t0 <= t < t1):
         return
     age, rem = t - t0, t1 - t
@@ -332,7 +321,7 @@ def draw_namecard(img, t):
     d.rounded_rectangle((60, 20, 900, 200), 30, fill=YELLOW, outline=BLACK, width=8)
     d.text((110, 112), "OPA HEINZ", font=_font(120), fill=NAVY, anchor="lm")
     d.rounded_rectangle((90, 190, 1000, 290), 24, fill=NAVY, outline=BLACK, width=6)
-    sub = "87 JAHRE - 0 EIGENE ZÄHNE"
+    sub = "87 JAHRE - RAVT SEIT 1971"
     d.text((545, 242), sub, font=_font(fit_size(sub, 58, 860)), fill=WHITE, anchor="mm")
     img.alpha_composite(card, (x, 1290))
 
@@ -342,8 +331,8 @@ _GRID = None
 
 
 def lsd_amount(t):
-    if T_TRIP - 0.6 <= t < T_OPA:
-        return min(1.0, (t - T_TRIP + 0.6) / 1.4)
+    if T_LSD - 0.1 <= t < T_TUER:
+        return min(1.0, (t - T_LSD + 0.1) / 0.8)
     return 0.0
 
 
@@ -356,44 +345,30 @@ def hue_matrix(a):
 
 
 def lsd(img, t):
-    """Hue cycling + saturation, RGB split, gentle 2D wave warp."""
-    global _GRID
+    """LSD, gently: richer colours and a slow hue shimmer. No warping – faces must stay readable (EP01 rule)."""
     k = lsd_amount(t)
     if k <= 0:
         return img
-    a = np.asarray(img.convert("RGB")).astype(np.float32)
-    # wave warp: rows shift sideways, columns shift vertically
-    out = np.empty_like(a)
-    sh = (np.sin(np.arange(H) / 110.0 + t * 3.1) * 16 * k).astype(int)
-    for i in range(0, H, 8):
-        out[i:i + 8] = np.roll(a[i:i + 8], sh[i], axis=1)
-    sv = (np.sin(np.arange(W) / 130.0 + t * 2.3) * 12 * k).astype(int)
-    for j in range(0, W, 8):
-        out[:, j:j + 8] = np.roll(out[:, j:j + 8], sv[j], axis=0)
-    # RGB split
-    d = int(round(7 * k))
-    if d:
-        out[..., 0] = np.roll(out[..., 0], d, axis=1)
-        out[..., 2] = np.roll(out[..., 2], -d, axis=1)
-    # saturation boost + hue cycle (a slow swing, not a full spin, so faces stay readable)
+    out = np.asarray(img.convert("RGB")).astype(np.float32)
     g = out.mean(-1, keepdims=True)
-    out = g + (out - g) * (1 + 0.8 * k)
-    ang = (math.sin(t * 1.3) * 0.9 + t * 0.6) * k
-    out = out @ hue_matrix(ang).T.astype(np.float32)
+    out = g + (out - g) * (1 + 0.35 * k)
+    out = out @ hue_matrix(0.28 * k * math.sin(t * 1.7)).T.astype(np.float32)
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
 
 # ------------------------------------------------------------- hype layer ---
 def beat_env(t):
-    if T_OPA <= t < TOTAL:
-        return math.exp(-((t - T_OPA) % E_BEAT) / 0.09)
-    if T_TRIP <= t < T_OPA:
-        return 0.5 * math.exp(-((t - T_TRIP) % P_BEAT) / 0.12)
+    if t < SH["s02_morgen"]["start"]:
+        return math.exp(-(t % E_BEAT) / 0.09)
+    if T_TUER <= t < TOTAL:
+        return math.exp(-((t - T_TUER) % E_BEAT) / 0.09)
+    if T_LSD <= t < T_TUER:
+        return 0.4 * math.exp(-((t - T_LSD) % P_BEAT) / 0.12)
     return 0.0
 
 
 def hype_cuts():
-    return [s["start"] for s in SHOTS[1:] if T_OPA - 0.05 <= s["start"] < SEGS["END"]["start"]]
+    return [s["start"] for s in SHOTS[1:] if T_TUER - 0.05 <= s["start"] < SEGS["END"]["start"]] + [T_TUER]
 
 
 def camera(img, t, words):
@@ -407,19 +382,14 @@ def camera(img, t, words):
     dx = dy = 0.0
     if be:
         z += 0.02 + 0.04 * be
-        biting = SH["f13_biss"]["start"] <= t < SH["f14_kuendigt"]["start"] + 1.2
-        if biting:
+        party = t < SH["s02_morgen"]["start"] or t >= T_RAVE2
+        if party:
             rnd = np.random.default_rng(int(t * FPS) + 3)
-            amp = 8 + 16 * be
+            amp = 6 + 10 * be
             dx, dy = rnd.uniform(-amp, amp), rnd.uniform(-amp, amp)
-    for tb in BITES:   # extra punch on every bite
-        if tb <= t < tb + 0.2:
-            z += 0.06 * math.exp(-(t - tb) / 0.06)
     kk = lsd_amount(t)
     if kk:   # breathing
-        z += (0.035 + 0.03 * math.sin(t * 2.4)) * kk
-        dx += math.sin(t * 1.1) * 24 * kk
-        dy += math.cos(t * 0.8) * 18 * kk
+        z += (0.02 + 0.015 * math.sin(t * 2.4)) * kk
     if z < 1.001 and not dx:
         return img
     cw, ch = W / z, H / z
@@ -429,7 +399,7 @@ def camera(img, t, words):
 
 
 def draw_flash(img, t):
-    for c in hype_cuts() + [T_WAL - 0.02, T_REG]:
+    for c in hype_cuts() + [T_REG]:
         if c <= t < c + 0.13:
             a = int(230 * (1 - (t - c) / 0.13))
             img.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, a)))
@@ -454,21 +424,46 @@ def tag(img, t, t0, t1, big, small, y=640, x=W // 2 + 140, rot=-6):
 
 
 def draw_tags(img, t):
-    tag(img, t, T_ACHT + 0.35, SH["f06_arme"]["end"], "8 ARME", "1 ZAHNARZT", y=640)
-    tag(img, t, T_WAL + 0.3, SH["f04_wal"]["end"], "1 WAL", "ZIERFISCH", y=640, x=W // 2 - 120, rot=5)
+    tag(img, t, T_ACHT + 0.2, SH["s06_acht"]["end"], "8 ARME", "8X HÄNDE SCHÜTTELN", y=640)
+    tag(img, t, T_EASY + 0.15, SH["s04_normal"]["end"], "EASY", "100% NORMAL", y=640, x=W // 2 - 160, rot=5)
 
 
-def draw_bites(img, t):
-    k = None
-    for i, tb in enumerate(BITES):
-        if t >= tb:
-            k = i
-    if k is None or t >= SH["f13_biss"]["end"]:
+def draw_chat(img, t):
+    s10, s11 = SH["s10_chat"], SH["s11_regelt"]
+    if not (s10["start"] <= t < s11["end"]):
         return
-    s = ease_pop(t - BITES[k], 0.12, 1.7)
     d = ImageDraw.Draw(img)
-    stroke_text(d, (W // 2 + 230, 470), f"{k + 1}X", int(170 * s), RED, stroke=int(12 * s))
-    stroke_text(d, (W // 2 + 230, 590), "GEBISSEN", int(58 * s), WHITE, stroke=6)
+    x0, y0, w, h = 160, 330, 760, 700
+    d.rounded_rectangle((x0 - 10, y0 - 10, x0 + w + 10, y0 + h + 10), 60, fill=(20, 20, 20))
+    d.rounded_rectangle((x0, y0, x0 + w, y0 + h), 52, fill=(245, 245, 245))
+    d.rounded_rectangle((x0, y0, x0 + w, y0 + 120), 52, fill=(46, 125, 50))
+    d.rectangle((x0, y0 + 60, x0 + w, y0 + 120), fill=(46, 125, 50))
+    d.ellipse((x0 + 30, y0 + 25, x0 + 100, y0 + 95), fill=(255, 230, 180))
+    d.text((x0 + 65, y0 + 62), "H", font=_font(48), fill=(60, 40, 20), anchor="mm")
+    d.text((x0 + 125, y0 + 62), "Opa Heinz", font=_font(52), fill=WHITE, anchor="lm")
+    f = _font(42)
+    msgs = [(shot_t("s10_chat", 3), "me", "OPA NOTFALL"),
+            (shot_t("s10_chat", 11), "me", "ZAHNARZT HAT 8 ARME"),
+            (shot_t("s10_chat", 19), "me", "ICH SPUCK REGENBOGEN"),
+            (SEGS["N11"]["start"] + 0.05, "him", "\u25b6 \u0131ll\u0131\u0131l\u0131  0:19"),
+            (SEGS["N11"]["start"] + 0.4, "him", "HEINZ REGELT")]
+    y = y0 + 160
+    for t0, who, txt in msgs:
+        if t < t0:
+            break
+        font = f if "\u25b6" not in txt else _font(42, SYM)
+        tw = font.getlength(txt)
+        k = ease_pop(t - t0, 0.1, 1.15)
+        bw, bh = int((tw + 60) * k), int(80 * k)
+        if who == "me":
+            bx = x0 + w - 30 - bw
+            d.rounded_rectangle((bx, y, bx + bw, y + bh), 34, fill=(37, 99, 235))
+            d.text((bx + bw // 2, y + bh // 2 + 3), txt, font=font, fill=WHITE, anchor="mm")
+        else:
+            bx = x0 + 30
+            d.rounded_rectangle((bx, y, bx + bw, y + bh), 34, fill=(225, 225, 225))
+            d.text((bx + bw // 2, y + bh // 2 + 3), txt, font=font, fill=(20, 20, 20), anchor="mm")
+        y += bh + 26
 
 
 def stamp(img, t, t0, t1, text, col, y=420, rot=-9, size=112):
@@ -487,9 +482,8 @@ def stamp(img, t, t0, t1, text, col, y=420, rot=-9, size=112):
 
 
 def draw_stamps(img, t):
-    stamp(img, t, T_KUE + 0.1, T_BON - 0.15, "GEKÜNDIGT!", RED, y=430, rot=8)
-    stamp(img, t, T_BON + 0.15, SH["f14_kuendigt"]["end"], "0 LÖCHER", GREEN, y=430, rot=-7)
-    stamp(img, t, T_REGELT + 0.35, SEGS["END"]["start"], "HEINZ REGELT.", RED, y=420)
+    stamp(img, t, T_GLUCK + 0.6, SH["s17_gluck"]["end"], "0 LÖCHER", GREEN, y=430, rot=-8, size=120)
+    stamp(img, t, T_1971 + 0.3, SH["s14_oberarzt"]["end"], "SEIT 1971", RED, y=430, rot=7)
 
 
 def draw_end(img, t):
@@ -549,10 +543,10 @@ def compose(t, words):
     draw_meter(img, t)
     draw_namecard(img, t)
     draw_tags(img, t)
-    draw_bites(img, t)
+    draw_chat(img, t)
     draw_stamps(img, t)
     draw_end(img, t)
-    if t < SEGS["END"]["start"]:
+    if t < SEGS["END"]["start"] and not (SH["s10_chat"]["start"] <= t < SH["s11_regelt"]["end"]):
         draw_caption(img, words, t)
     return img.convert("RGB")
 

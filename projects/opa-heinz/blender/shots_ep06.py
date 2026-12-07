@@ -1,6 +1,6 @@
 """EP06 'Wenn du auf LSD bist und zum Zahnarzt musst' – shot builder (Blender, clay look, 24 fps).
 
-Usage: python shots_ep06.py <shot> <outdir> [--still FRAME]
+v2 (EP01 style). Usage: python shots_ep06.py <shot> <outdir> [--still FRAME]
 Renders <outdir>/<shot>/NNNN.png (resumable). Cast: du, Opa Heinz (rollator with bike horn; this episode's gimmick:
 his chattering dentures), Dr. Bohr (white coat, head mirror, mustache – on LSD he has eight arms).
 Helpers shared with EP04/EP05 come from shots_ep04 / shots_ep05.
@@ -214,178 +214,216 @@ def tooth_wiggle(tg, f, amp=1.15):
                          (f + 8, (1, 1, 1))])
 
 
-# ------------------------------------------------------------ shots ---
-def f01_praxis(n):
-    """Practice front; crane down from the giant tooth to du (nervous) and Opa (honks at 'Zahnarzt')."""
+# ------------------------------------------------------------ v2 helpers ---
+def at_origin(c, fn):
+    """Run fn with c's root at the origin (unrotated), so props built in head/body coordinates line up."""
+    loc, rot = c.root.location.copy(), c.root.rotation_euler.copy()
+    c.root.location = (0, 0, 0)
+    c.root.rotation_euler = (0, 0, 0)
+    C.bpy.context.view_layer.update()
+    fn()
+    c.root.location, c.root.rotation_euler = loc, rot
+    C.bpy.context.view_layer.update()
+
+
+def kittel(o):
+    """Opa in a white doctor's coat with head mirror and an 'OBERARZT' badge."""
+    for nm in ("opa_top", "opa_topd"):
+        m = C.bpy.data.materials.get(nm)
+        if m:
+            m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.96, 0.96, 0.97, 1)
+
+    def build():
+        E.head_mirror(o.head, head_world(o), name="opamirror")
+        C.box((-0.3, -0.5, o.bz + 0.74), (0.52, 0.03, 0.15), C.clay("badge7", (0.97, 0.97, 0.97), bump=0), o.body, 0.02)
+        S.sign_text("OBERARZT", (-0.3, -0.52, o.bz + 0.72), 0.075, (0.85, 0.15, 0.2), parent=o.body)
+    at_origin(o, build)
+
+
+def rave_look(c, col=1, shades=False):
+    def build():
+        E.glow_necklace(c.head, head_world(c), col, name=c.name + "_neckl")
+        if shades:
+            E.sunglasses(c.head, head_world(c), name=c.name + "_shades")
+    at_origin(c, build)
+
+
+def stick_in_hand(c, side, col, f=1):
+    hp = hand_world(c, side, f)
+    g = E.glowstick(tuple(hp + Vector((0, -0.05, -0.1))), col, None, 0.4)
+    attach(g, c.arms[side], f)
+    return g
+
+
+def dance(c, f0, f1, period=12, arms=(0, 1), up=(R(-170), 0, 0), down=(R(-70), 0, 0), bob=0.12, phase=0):
+    """Rave dance: bounce on the beat, sway, arms pump alternately."""
+    half = period // 2
+    for i, f in enumerate(range(f0, f1 + period, half)):
+        k = (i + phase) % 2
+        C.key_idx(c.body, "location", 2, [(f, bob if k else 0.0)])
+        C.key_idx(c.body, "rotation_euler", 1, [(f, R(6) if (i // 2) % 2 else R(-6))])
+        C.key_idx(c.head, "rotation_euler", 0, [(f, R(10) if k else R(-6))])
+        for j, side in enumerate(arms):
+            pose = up if (k + j) % 2 else down
+            sx = -1 if side % 2 == 0 else 1
+            c.arm(side, [(f, (pose[0], pose[1], pose[2] + R(-12 * sx)))])
+
+
+def sparkles(center, f0, f1, n=14, r=1.0, seed=3, s=0.06):
+    """Small emissive rainbow dots circling around a point (LSD sparkle)."""
+    rnd = random.Random(seed)
+    for i in range(n):
+        piv = C.empty(tuple(center), "sparkpiv")
+        a0 = rnd.uniform(0, 360)
+        rr = r * rnd.uniform(0.7, 1.2)
+        C.sphere(tuple(Vector(center) + Vector((rr, 0, rnd.uniform(-0.4, 0.5)))), s * rnd.uniform(0.7, 1.4), (1, 1, 1),
+                 C.emit("spark%d" % (i % 5), E.NEON[i % 5], 6), piv, seg=10, name="spark")
+        C.keys(piv, "rotation_euler", [(f0, (0, 0, R(a0))), (f1, (0, 0, R(a0 + rnd.choice((-1, 1)) * 300)))])
+        C.set_linear(piv)
+        C.keys(piv, "scale", [(1, (0, 0, 0)), (f0, (0, 0, 0)), (f0 + 4, (1, 1, 1))])
+
+
+def rave_opa(loc, rot=0.0, n=100, kittel_on=False):
+    o = opa(loc, rot_z=rot)
+    rave_look(o, 3, shades=True)
+    if kittel_on:
+        kittel(o)
+    stick_in_hand(o, 0, 0, 1)
+    return o
+
+
+# ------------------------------------------------------------ shots v2 ---
+def s01_rave(n):
+    """Rave: du and Opa (sunglasses, glow necklace, rollator) dance under lasers and the disco ball."""
+    h = E.rave()
+    d = du((-0.85, 0.2, 0.0), rot_z=R(10))
+    rave_look(d, 1)
+    lsd_eyes(d, size=1.5)
+    mouth_open(d, [(1, (1.6, 1.4))])
+    stick_in_hand(d, 1, 2, 1)
+    dance(d, 1, n, period=10, arms=(0, 1))
+    o = rave_opa((0.85, 0.0, 0.0), R(-10))
+    o.arm(0, [(1, (R(-170), 0, R(10)))])
+    f_op = word_f("narrator", 1.451)
+    for f in range(1, n + 10, 5):
+        o.arm(0, [(f, (R(-170 + (20 if (f // 5) % 2 else 0)), 0, R(12)))])
+    honk(o, f_op, 3)
+    o.arm(1, [(1, (R(-50), 0, 0)), (f_op, (R(-44), 0, R(4))), (f_op + 14, (R(-50), 0, 0))])
+    for i, f in enumerate(range(1, n + 10, 5)):
+        C.key_idx(o.body, "location", 2, [(f, 0.08 if i % 2 else 0.0)])
+    mouth_open(o, [(1, (1.5, 0.7))])
+    for i, g in enumerate(h["lasers"]):
+        C.keys(g, "rotation_euler", [(1, (0, 0, R(-40 + i * 16))), (n, (0, 0, R(-40 + i * 16 + (35 if i % 2 else -35))))])
+    C.keys(h["ball"], "rotation_euler", [(1, (0, 0, 0)), (n, (0, 0, R(120)))])
+    c, tgt = cam((0.0, -5.6, 2.0), (0.0, 0.4, 1.7), 30, [(1, (0.0, -6.2, 1.9)), (n, (0.0, -5.2, 2.0))])
+
+
+def s02_morgen(n):
+    """Morning in front of the practice: both still in rave gear, du squints into the sun, Opa honks."""
     tg = E.praxis_exterior()
-    o = opa((0.95, -1.3, 0.0), rot_z=R(-12))
     d = du((-0.8, -1.0, 0.0), rot_z=R(12))
-    f_za = word_f("narrator", 1.844)
-    f_ko = word_f("narrator", 2.749)
+    rave_look(d, 1)
+    o = opa((0.95, -1.3, 0.0), rot_z=R(-12))
+    rave_look(o, 3, shades=True)
+    f_za = word_f("narrator", 3.922)
     tooth_wiggle(tg, f_za)
     honk(o, f_za + 2, 2)
     o.arm(1, [(1, (R(-50), 0, 0)), (f_za, (R(-44), 0, R(4))), (f_za + 12, (R(-50), 0, 0))])
-    o.look([(1, (-20, 0)), (f_za, (0, 0))])
-    mouth_open(o, [(1, (1, 1)), (f_za + 2, (1.4, 1.3)), (f_ko, (1, 1))])
-    d.sweat(2)
-    d.lids_to([(1, 0.05)])
+    mouth_open(o, [(1, (1.4, 0.7))])
+    d.lids_to([(1, 0.75)])
     d.lids = []
-    d.pupil_size([(1, 0.7)])
-    d.look([(1, (0, 12)), (f_za - 6, (0, 12)), (f_za, (-25, 5))])
-    # 'Nur Kontrolle': du clamps a hand over his mouth
-    d.arm(0, [(1, (R(-12), 0, R(10))), (f_ko - 3, (R(-12), 0, R(10))), (f_ko + 3, (R(-150), 0, R(42)))])
-    mouth_open(d, [(1, (0.8, 0.6))])
-    cam((0.3, -13.0, 7.0), (0.0, 3.7, 5.2), 34,
-        [(1, (0.3, -13.0, 6.8)), (f_za - 10, (0.3, -12.0, 6.2)), (f_za + 8, (0.0, -7.6, 2.6)), (n, (0.0, -7.1, 2.5))])
-    tgt_moves([(1, (0.0, 3.7, 5.2)), (f_za - 10, (0.0, 3.7, 5.0)), (f_za + 8, (0.05, -1.1, 1.95)),
-               (n, (0.05, -1.1, 2.0))])
+    d.arm(0, [(1, (R(-150), 0, R(40)))])   # hand over the eyes against the sun
+    mouth_open(d, [(1, (1.2, 0.5))])
+    shake_body(d, 1, n, amp=2, period=8)
+    cam((0.2, -7.6, 2.6), (0.05, -1.1, 2.0), 34, [(1, (0.2, -8.0, 2.7)), (n, (0.1, -7.2, 2.55))])
 
 
-def f02_gebiss(n):
-    """Opa close: 'Keine Angst, Junge. Ich hab meine Zähne auch dabei.' – pulls the dentures out of his
-    cardigan pocket; they chatter in his hand. His own mouth is toothless."""
-    E.praxis_exterior()
-    o = opa((0.95, -1.3, 0.0), rot_z=R(-12))
-    toothless(o)
-    speak(o, "O1")
-    f_ze = word_f("opa", 2.095)
-    f_da = word_f("opa", 2.659)
-    HOLD = (R(-118), 0, R(24))
-    o.arm(0, [(1, (R(-50), 0, 0)), (f_ze - 6, (R(-50), 0, 0)), (f_ze - 2, (R(-30), 0, R(-30))), (f_ze + 3, HOLD)])
-    hp = hand_world(o, 0, f_ze + 3)
-    g, jaw = E.dentures(tuple(hp + Vector((0.05, -0.18, 0.12))), 1.2)
-    attach(g, o.arms[0], f_ze + 3)
-    C.keys(g, "scale", [(1, (0, 0, 0)), (f_ze - 1, (0, 0, 0)), (f_ze + 3, (1.3, 1.3, 1.3)), (f_ze + 6, (1, 1, 1))])
-    E.chatter(jaw, f_ze + 3, n, period=4)
-    glint(hp + Vector((0.2, -0.3, 0.35)), f_da, o.arms[0])
-    o.look([(1, (0, 0)), (f_ze, (0, 0)), (f_ze + 3, (-20, -15)), (f_da + 4, (0, 0))])
-    for b in o.brows:
-        C.key_idx(b, "location", 2, [(1, b.location[2]), (f_ze, b.location[2] + 0.07)])
-    o.lids_to([(1, 0.25)])
-    o.lids = []
-    hw = head_world(o)
-    cam((hw.x - 0.6, hw.y - 4.6, hw.z - 0.15), (hw.x - 0.35, hw.y, hw.z - 0.35), 36,
-        [(1, (hw.x - 0.6, hw.y - 4.7, hw.z - 0.15)), (n, (hw.x - 0.6, hw.y - 4.1, hw.z - 0.1))])
-
-
-def f03_lsd(n):
-    """Waiting room: du takes a tiny paper tab and puts it on his tongue. Opa sleeps next to him."""
+def s03_lsd(n):
+    """Extreme close-up of du: pupils go huge, rainbow sparkles start circling his head. Opa peeks in, shades on."""
     E.waiting_room()
     d = du((0.3, 1.2, 0.1), seated=True)
-    o = opa((-0.6, 1.2, 0.1), seated=True, rollator=False)
-    toothless(o)
-    sleep_eyes(o, 1)
-    C.key_idx(o.head, "rotation_euler", 1, [(1, R(-16))])
-    zees(o, 6, n, every=18)
-    f_ni = word_f("narrator", 4.384)
-    f_ls = word_f("narrator", 4.933)
-    f_pa = word_f("narrator", 6.169)
-    UP = (R(-130), 0, R(30))
-    d.arm(0, [(1, (R(-40), 0, R(10))), (f_ni - 4, (R(-40), 0, R(10))), (f_ni + 2, (R(-95), 0, R(25))),
-              (f_ls - 2, UP), (f_ls + 6, UP), (f_ls + 12, (R(-40), 0, R(10)))])
-    # tab in the hand (gone when it lands on the tongue)
-    hp = hand_world(d, 0, f_ni + 2)
-    tabm = C.emit("tab", (1.0, 0.3, 0.8), 1.5)
-    tab1 = C.box(tuple(hp + Vector((0.02, -0.16, 0.08))), (0.13, 0.01, 0.13), tabm, None, 0.005, "tab")
-    attach(tab1, d.arms[0], f_ni + 2)
-    C.keys(tab1, "scale", [(1, (0, 0, 0)), (f_ni, (0, 0, 0)), (f_ni + 2, (1, 1, 1)), (f_ls + 3, (1, 1, 1)),
-                           (f_ls + 4, (0, 0, 0))])
-    # tongue sticks out, tab on it, then back in
-    tw = head_pt(d, (0, -0.8, -0.42))
-    tongue = C.empty(tuple(tw), "tonguegrp")
-    C.sphere(tuple(tw + Vector((0, -0.12, 0))), 0.16, (0.95, 1.6, 0.35), C.clay("tongue", (1.0, 0.42, 0.55), sss=0.3,
-             bump=0), tongue, name="tongue")
-    C.box(tuple(tw + Vector((0, -0.36, 0.05))), (0.2, 0.012, 0.2), tabm, None, 0.005, "tab2")
-    tab2 = C.bpy.context.object
-    C._parent_keep(tab2, tongue)
-    C.keys(tab2, "scale", [(1, (0, 0, 0)), (f_ls + 3, (0, 0, 0)), (f_ls + 4, (1, 1, 1))])
-    C._parent_keep(tongue, d.head)
-    C.keys(tongue, "scale", [(1, (0, 0, 0)), (f_ls - 6, (0, 0, 0)), (f_ls - 2, (1, 1, 1)), (f_pa + 8, (1, 1, 1)),
-                             (f_pa + 11, (0, 0, 0))])
-    mouth_open(d, [(1, (1, 1)), (f_ls - 6, (1, 1)), (f_ls - 2, (1.3, 1.6)), (f_pa + 8, (1.3, 1.6)),
-                   (f_pa + 11, (1.0, 0.6)), (n - 8, (1.0, 0.6)), (n, (1.5, 0.9))])
-    d.look([(1, (0, 0)), (f_ni, (-10, -20)), (f_ls - 2, (0, -10)), (f_pa + 10, (0, 0))])
-    d.lids_to([(1, 0.25), (f_pa + 10, 0.25), (n - 10, 0.0)])
+    rave_look(d, 1)
+    f_ls = word_f("narrator", 5.928)
+    d.lids_to([(1, 0.2), (f_ls - 4, 0.2), (f_ls, 0.0)])
     d.lids = []
-    d.pupil_size([(1, 1.0), (f_pa + 12, 1.0), (n - 6, 2.1)])
+    d.pupil_size([(1, 1.0), (f_ls - 4, 1.0), (f_ls + 2, 1.9)])
+    mouth_open(d, [(1, (1, 1)), (f_ls, (1, 1)), (f_ls + 3, (1.6, 0.8))])
+    C.key_idx(d.head, "rotation_euler", 1, [(f_ls, 0), (f_ls + 10, R(8)), (f_ls + 20, R(-8)), (n + 5, R(6))])
     hw = head_world(d)
-    c, tgt = cam((0.0, -3.6, 1.9), (0.0, 1.2, 1.6), 30,
-                 [(1, (0.0, -3.6, 1.9)), (f_ls - 4, (0.15, -2.6, 2.4)), (f_pa, (0.25, -2.2, 2.45)), (n, (0.25, -2.0, 2.45))])
-    tgt_moves([(1, (-0.15, 1.2, 1.4)), (f_ls - 4, (hw.x, hw.y, hw.z - 0.35)), (f_pa, (hw.x, hw.y, hw.z - 0.4)),
-               (n, (hw.x, hw.y, hw.z - 0.3))])
-    C.keys(c.data, "lens", [(1, 30), (f_ls - 4, 34), (f_pa, 38)])
+    sparkles(hw, f_ls, n + 20, n=16, r=1.0)
+    o = opa((-0.6, 1.2, 0.1), seated=True, rollator=False)
+    rave_look(o, 3, shades=True)
+    C.key_idx(o.head, "rotation_euler", 2, [(1, R(-30))])
+    mouth_open(o, [(1, (1.4, 0.6))])
+    cam((0.0, -2.8, 2.3), (hw.x - 0.35, hw.y, hw.z - 0.3), 36, [(1, (-0.1, -3.0, 2.3)), (n, (0.0, -2.5, 2.3))])
 
 
-def f04_wal(n):
-    """Aquarium: two goldfish – then a whale, squeezed into the tank. It spouts, the lid flies off."""
+def s04_normal(n):
+    """'Du musst normal wirken. Easy.' – du sits bolt upright with a frozen grin, Opa copies him. Both thumbs up."""
     h = E.waiting_room()
     AQ = Vector(h["aq"])
     d = du((0.3, 1.2, 0.1), seated=True)
-    lsd_eyes(d)
-    C.key_idx(d.head, "rotation_euler", 2, [(1, R(38))])
-    f_wa = word_f("narrator", 8.234)
-    f_aq = word_f("narrator", 6.932)
-    fishes = [E.fish(tuple(AQ + Vector((-0.4, 0.0, 0.1))), (1.0, 0.5, 0.1), 1.3, name="fish1"),
-              E.fish(tuple(AQ + Vector((0.3, -0.05, -0.15))), (1.0, 0.85, 0.2), 1.1, name="fish2")]
-    for i, fs in enumerate(fishes):
-        p = fs.location.copy()
-        C.keys(fs, "location", [(1, p), (f_wa - 2, p + Vector((0.35 if i else -0.3, 0, 0.05)))])
-        C.keys(fs, "scale", [(1, (1, 1, 1)), (f_wa - 2, (1, 1, 1)), (f_wa, (0, 0, 0))])
+    rave_look(d, 1)
+    lsd_eyes(d, size=2.0)
+    o = opa((-0.6, 1.2, 0.1), seated=True, rollator=False)
+    rave_look(o, 3, shades=True)
+    f_no = word_f("narrator", 6.976)
+    f_ea = word_f("narrator", 7.99)
+    for c in (d, o):
+        C.keys(c.body, "rotation_euler", [(1, (0, 0, 0)), (f_no - 2, (0, 0, 0)), (f_no + 2, (R(-6), 0, 0))])
+        C.key_idx(c.head, "rotation_euler", 0, [(1, 0), (f_no - 2, 0), (f_no + 2, R(-4))])
+        c.arm(0, [(1, (R(-40), 0, R(10))), (f_no - 2, (R(-40), 0, R(10))), (f_no + 2, (R(-55), 0, R(-4)))])
+        c.arm(1, [(1, (R(-40), 0, R(-10))), (f_no - 2, (R(-40), 0, R(-10))), (f_no + 2, (R(-55), 0, R(4))),
+                  (f_ea - 3, (R(-55), 0, R(4))), (f_ea + 2, (R(-150), 0, R(-30)))])
+    mouth_open(d, [(f_no, (1.3, 0.8)), (f_no + 3, (2.0, 0.55))])
+    mouth_open(o, [(1, (1.4, 0.6)), (f_no + 3, (1.9, 0.5))])
+    # 'Easy' – the whale in the aquarium behind gives a thumbs up too (squeezed in, spouting)
     wg, sp, eyes = E.whale(tuple(AQ + Vector((-0.05, 0.0, -0.05))), 0.62)
-    C.keys(wg, "scale", [(1, (0, 0, 0)), (f_wa - 1, (0, 0, 0)), (f_wa + 2, (1.25, 1.15, 1.2)), (f_wa + 5, (0.97, 1.0, 0.95)),
-                         (f_wa + 8, (1.03, 1.0, 1.02)), (n, (1.0, 1.0, 1.0))])
-    C.keys(wg, "rotation_euler", [(f_wa + 8, (0, 0, 0)), (f_wa + 20, (0, R(-6), 0)), (n, (0, R(4), 0))])
-    t_sp = f_wa + 14
-    C.keys(sp, "scale", [(1, (0, 0, 0)), (t_sp, (0, 0, 0)), (t_sp + 3, (1.2, 1.2, 2.2)), (n, (1, 1, 2.6))])
-    lid = h["lid"]
-    l0 = lid.location.copy()
-    C.keys(lid, "location", [(1, l0), (t_sp, l0), (t_sp + 8, l0 + Vector((0.4, -0.3, 1.6))), (n, l0 + Vector((0.6, -0.5, 2.2)))])
-    C.keys(lid, "rotation_euler", [(t_sp, (0, 0, 0)), (n, (R(70), R(40), R(20)))])
-    mouth_open(d, [(1, (1.3, 0.8)), (f_wa, (1.3, 0.8)), (f_wa + 3, (1.5, 2.2))])
-    d.look([(1, (-30, -5))])
-    cam((1.2, -1.8, 1.75), (1.85, 1.6, 1.35), 36, [(1, (1.2, -1.9, 1.75)), (f_wa, (1.4, -1.3, 1.7)), (n, (1.45, -1.0, 1.75))])
-    tgt_moves([(1, (1.6, 1.6, 1.4)), (f_aq + 4, (1.85, 1.6, 1.35)), (f_wa, (1.85, 1.6, 1.4)), (n, (1.85, 1.6, 1.6))])
+    C.keys(sp, "scale", [(1, (0, 0, 0)), (f_ea, (0, 0, 0)), (f_ea + 3, (1.2, 1.2, 2.4))])
+    cam((-0.2, -4.4, 2.0), (-0.15, 1.2, 1.5), 30, [(1, (-0.2, -4.6, 2.0)), (n, (-0.2, -4.0, 1.95))])
 
 
-def f05_naechste(n):
-    """Dr. Bohr steps out of the treatment door: 'Der Nächste, bitte!' (still two arms)."""
+def s05_hand(n):
+    """The dentist (eight arms) at the door – du stands up and shakes one hand, very formally."""
     E.waiting_room()
-    z = zahnarzt((-4.4, 1.5, 0.0), rot_z=R(15))
-    walk(z, [(1, (-4.4, 1.5, 0)), (14, (-3.3, 1.2, 0))], bob=0.05, step=8)
-    speak(z, "Z1", 1.1)
-    z.arm(1, [(1, (R(-40), 0, 0)), (14, (R(-40), 0, 0)), (18, (R(-160), 0, R(-15))), (22, (R(-150), 0, R(-25))),
-              (26, (R(-160), 0, R(-15))), (n, (R(-150), 0, R(-25)))])
-    z.look([(1, (-15, 0))])
-    for b in z.brows:
-        C.key_idx(b, "location", 2, [(1, b.location[2] + 0.06)])
-    hw = Vector((-3.3, 1.2, 2.2))
-    cam((-2.3, -2.6, 2.3), tuple(hw - Vector((0, 0, 0.4))), 32, [(1, (-2.3, -2.6, 2.3)), (n, (-2.5, -2.2, 2.3))])
-
-
-def f06_arme(n):
-    """'Der Zahnarzt hat acht Arme.' – six more arms pop out, each with a tool, waving like a Hindu statue."""
-    E.waiting_room()
-    z = zahnarzt((-3.3, 1.2, 0.0), arms8=True, rot_z=R(15))
-    f_ac = word_f("narrator", 9.698)
-    for i, piv in enumerate(z.arms[2:]):
-        st = f_ac - 6 + (i // 2) * 2
-        C.keys(piv, "scale", [(1, (0, 0, 0)), (st, (0, 0, 0)), (st + 3, (1.2, 1.2, 1.2)), (st + 5, (1, 1, 1))])
-    z.arm(0, [(1, (R(-40), 0, 0))])
-    z.arm(1, [(1, (R(-40), 0, 0))])
-    wave_arms(z, f_ac - 2, n + 10, period=10, amp=14)
-    for i in range(2):
-        base = fan_pose(i)
-        z.arm(i, [(f_ac - 6, (R(-40), 0, 0)), (f_ac - 2, base)])
+    z = zahnarzt((-3.0, 0.5, 0.0), arms8=True, tools=False, rot_z=R(65))
+    wave_arms(z, 1, n + 10, period=16, amp=6, spread=0.6)
+    z.arm(0, [(1, (R(-80), 0, R(-10)))])
+    d = du((-0.85, 0.5, 0.0), rot_z=R(-65))
+    rave_look(d, 1)
+    lsd_eyes(d, size=2.0)
+    f_ha = word_f("narrator", 9.841)
+    d.arm(1, [(1, (R(-40), 0, 0)), (f_ha - 6, (R(-40), 0, 0)), (f_ha, (R(-85), 0, R(10))), (f_ha + 3, (R(-75), 0, R(10))),
+              (f_ha + 6, (R(-85), 0, R(10))), (f_ha + 9, (R(-75), 0, R(10)))])
+    mouth_open(d, [(1, (1.9, 0.55))])
     z.lids_to([(1, 0.1)])
     z.lids = []
-    mouth_open(z, [(1, (1.4, 0.6))])
-    z.look([(1, (0, -5))])
-    hw = Vector((-3.3, 1.2, 2.2))
-    c, tgt = cam((-2.9, -2.8, 1.8), tuple(hw - Vector((0, 0, 0.45))), 30,
-                 [(1, (-2.9, -2.6, 1.8)), (n, (-2.9, -3.1, 1.75))])
+    mouth_open(z, [(1, (1.3, 0.7))])
+    o = opa((0.3, 1.3, 0.1), seated=True, rollator=False)
+    rave_look(o, 3, shades=True)
+    o.arm(1, [(f, (R(-160), 0, R(-20 + (25 if (f // 5) % 2 else 0)))) for f in range(1, n + 10, 5)])
+    cam((-1.9, -4.6, 2.0), (-1.9, 0.5, 1.6), 28, [(1, (-1.9, -4.8, 2.0)), (n, (-1.9, -4.3, 2.0))])
 
 
-def f07_auf(n):
+def s06_acht(n):
+    """'Allen acht.' – du pumps hand after hand, the eight arms queue up."""
+    E.waiting_room()
+    z = zahnarzt((-3.0, 0.5, 0.0), arms8=True, tools=False, rot_z=R(65))
+    for i in range(8):
+        base = (R(-80 + 10 * (i // 2)), R((-1 if i % 2 == 0 else 1) * 20), 0)
+        z.arm(i, [(1, base), (2 + i * 2, (base[0] - R(10), base[1], 0)), (3 + i * 2, base)])
+    d = du((-0.85, 0.5, 0.0), rot_z=R(-65))
+    rave_look(d, 1)
+    lsd_eyes(d, size=2.0)
+    d.arm(1, [(f, (R(-85 if (f // 2) % 2 else -70), 0, R(10))) for f in range(1, n + 4, 2)])
+    shake_body(d, 1, n, amp=3, period=2)
+    mouth_open(d, [(1, (1.9, 0.55))])
+    mouth_open(z, [(1, (1.1, 1.6))])
+    c, tgt = cam((-1.9, -3.5, 1.9), (-1.9, 0.5, 1.6), 26, [(1, (-1.9, -3.5, 1.9)), (n, (-1.9, -3.2, 1.9))])
+    C.shake(c, 1, n, amp=0.02, seed=4)
+
+
+def s07_auf(n):
     """POV from the chair: Dr. Bohr leans in under the lamp, all arms with tools closing in.
     'Einmal ganz weit aufmachen!'"""
     h = E.treatment_room()
@@ -393,7 +431,7 @@ def f07_auf(n):
         ch.hide_render = True
     z = zahnarzt((0.0, -1.3, 0.0), arms8=True, rot_z=R(180))
     C.keys(z.body, "rotation_euler", [(1, (R(10), 0, 0)), (n, (R(16), 0, 0))])
-    speak(z, "Z2", 1.1)
+    speak(z, "Z1", 1.1)
     wave_arms(z, 1, n + 10, period=12, amp=10, spread=0.8)
     z.lids_to([(1, 0.0)])
     z.lids = []
@@ -405,25 +443,22 @@ def f07_auf(n):
     tgt_moves([(1, (0.0, -0.7, 2.6)), (n, (0.0, -0.6, 2.5))])
 
 
-def f08_regenbogen(n):
-    """du (reclined) opens his mouth wide – a rainbow arcs out of it. Dr. Bohr leans back."""
-    h = E.treatment_room()
+def s08_regenbogen(n):
+    """'Du machst den Mund auf. Ein Regenbogen kommt raus.'"""
+    E.treatment_room()
     d = reclined_du()
+    rave_look(d, 1)
     lsd_eyes(d)
     z = zahnarzt((1.15, -0.25, 0.0), arms8=True, rot_z=R(-90))
     wave_arms(z, 1, n + 10, period=14, amp=8, spread=0.7)
-    f_mu = word_f("narrator", 11.097)
-    f_au = word_f("narrator", 11.299)
-    f_re = word_f("narrator", 11.939)
-    f_ra = word_f("narrator", 12.722)
-    mouth_open(d, [(1, (1.3, 0.8)), (f_mu - 2, (1.3, 0.8)), (f_au + 2, (1.7, 2.8))])
+    f_au = word_f("narrator", 11.947)
+    f_re = word_f("narrator", 12.515)
+    f_ra = word_f("narrator", 13.289)
+    mouth_open(d, [(1, (1.3, 0.8)), (f_au - 3, (1.3, 0.8)), (f_au + 1, (1.7, 2.8))])
     C.keys(z.body, "rotation_euler", [(1, (R(10), 0, 0)), (f_re, (R(10), 0, 0)), (f_re + 6, (R(-14), 0, 0))])
     for b in z.brows:
         C.key_idx(b, "location", 2, [(1, b.location[2]), (f_re + 4, b.location[2] + 0.1)])
     mouth_open(z, [(1, (1, 1)), (f_re + 2, (1.1, 2.2))])
-    z.lids_to([(1, 0.15), (f_re + 3, 0.0)])
-    z.lids = []
-    # rainbow: six emissive half rings in the y-z plane, growing out of the mouth
     mp = head_pt(d, (0, -0.66, -0.3), f_re)
     grp = C.empty(tuple(mp), "rainbow")
     cols = [(1.0, 0.1, 0.1), (1.0, 0.5, 0.05), (1.0, 0.92, 0.1), (0.15, 0.85, 0.25), (0.15, 0.45, 1.0), (0.6, 0.2, 0.95)]
@@ -439,259 +474,249 @@ def f08_regenbogen(n):
     tgt_moves([(1, (0.1, 0.0, 2.0)), (f_re, (0.0, -0.6, 2.4)), (f_ra, (0.0, -1.3, 2.7)), (n, (0.0, -1.4, 2.8))])
 
 
-def f09_bohrer(n):
-    """The drill gets a face and sings; notes fly. du sings along (mouth wide/shut in rhythm)."""
-    E.treatment_room()
-    d = reclined_du()
-    lsd_eyes(d)
-    z = zahnarzt((1.15, -0.25, 0.0), arms8=True, rot_z=R(-90), tools=False)
-    wave_arms(z, 1, n + 10, period=14, amp=8, spread=0.7)
-    z.arm(0, [(1, (R(-80), 0, R(20)))])
-    f_bo = word_f("narrator", 13.445)
-    f_si = word_f("narrator", 13.801)
-    f_mi = word_f("narrator", 14.558)
-    mp = head_pt(d, (0, -0.66, -0.3), 1)
-    org = mp + Vector((1.0, -0.7, 0.55))
-    dr = E.drill((0, 0, 0), 2.3)
-    point_at(dr, tuple(org), tuple(mp + Vector((0, -0.1, 0.1))), 1)
-    for f in range(2, n + 1, 2):   # buzz
-        dr.location = org + Vector((random.Random(f).uniform(-0.012, 0.012), 0, random.Random(f + 9).uniform(-0.012, 0.012)))
-        dr.keyframe_insert("location", frame=f)
-    # drill face: eyes + singing mouth on the handpiece
-    C.bpy.context.view_layer.update()
-    M = dr.matrix_world
-    face = C.empty(tuple(M @ Vector((0.25, 0, 0))), "drillface")
-    for sy in (-1, 1):
-        C.sphere(tuple(M @ Vector((0.2, sy * 0.04, 0.05))), 0.03, (1, 1, 1), C.clay("eyewhite", (0.97, 0.97, 0.96)), face)
-        C.sphere(tuple(M @ Vector((0.2, sy * 0.04 - 0.01, 0.075))), 0.016, (1, 1, 1), C.clay("dark", (0.03, 0.025, 0.025)), face)
-    dm = C.sphere(tuple(M @ Vector((0.3, -0.045, 0.03))), 0.035, (1.3, 0.5, 1), C.clay("mouthin", (0.18, 0.02, 0.03)), face,
-                  name="drillmouth")
-    C._parent_keep(face, dr)
-    C.keys(face, "scale", [(1, (0, 0, 0)), (f_bo, (0, 0, 0)), (f_bo + 3, (1.2, 1.2, 1.2)), (f_bo + 5, (1, 1, 1))])
-    for i, f in enumerate(range(f_si, n + 1, 4)):
-        C.keys(dm, "scale", [(f, (1.3, 0.5, 1.6 if i % 2 else 0.5))])
-    notes_from(org + Vector((0.1, -0.1, 0.15)), f_si, n, every=5, dirv=(0.3, -0.6, 1.0), seed=2, s=0.8)
-    # du sings along
-    pairs = [(1, (1.3, 0.8)), (f_mi - 2, (1.3, 0.8))]
-    for i, f in enumerate(range(f_mi, n + 1, 5)):
-        pairs.append((f, (1.6, 2.6) if i % 2 == 0 else (1.2, 0.9)))
-    mouth_open(d, pairs)
-    notes_from(mp + Vector((0, -0.25, 0.2)), f_mi + 2, n, every=6, dirv=(-0.5, -0.6, 1.0), seed=5, s=0.8)
-    C.key_idx(d.head, "rotation_euler", 1, [(f_mi, 0), (f_mi + 6, R(10)), (f_mi + 12, R(-10)), (f_mi + 18, R(10)),
-                                            (f_mi + 24, R(-6))])
-    cam((-1.6, -2.6, 3.0), tuple(mp + Vector((0.2, -0.3, 0.1))), 30,
-        [(1, (-1.4, -2.4, 3.0)), (f_mi, (-1.6, -2.6, 3.0)), (n, (-1.8, -2.9, 3.1))])
-    tgt_moves([(1, tuple(org + Vector((-0.1, 0, 0)))), (f_mi - 4, tuple(org + Vector((-0.3, 0, 0)))),
-               (n, tuple(mp + Vector((0.2, -0.3, 0.2))))])
+def _rainbow_light():
+    for (x, z), col in zip(((-1.0, 2.6), (-0.4, 3.2), (0.3, 2.9)), ((1.0, 0.2, 0.2), (0.2, 1.0, 0.3), (0.3, 0.4, 1.0))):
+        S.point_light((x, -1.3, z), 120, col, 0.3)
 
 
-def f10_bitte(n):
-    """Dr. Bohr, deadpan, half lids, one eyebrow: 'Bitte nicht mitsingen.' – arms crossed in pairs."""
+def s09_karies(n):
+    """Dentist, stunned in rainbow light, mirror in hand: 'Das ist kein Karies.'"""
     E.treatment_room()
+    _rainbow_light()
     z = zahnarzt((1.15, -0.25, 0.0), arms8=True, rot_z=R(-90))
-    speak(z, "Z3")
-    wave_arms(z, 1, n + 10, period=20, amp=4, spread=0.6)
-    z.lids_to([(1, 0.5)])
-    z.lids = []
-    z.look([(1, (0, -10))])
-    for i, b in enumerate(z.brows):
-        C.key_idx(b, "location", 2, [(1, b.location[2] + (0.12 if i else -0.03))])
-    hw = head_world(z)
-    cam((hw.x - 2.6, hw.y - 0.9, hw.z + 0.05), (hw.x, hw.y, hw.z - 0.3), 34,
-        [(1, (hw.x - 2.6, hw.y - 0.9, hw.z + 0.05)), (n, (hw.x - 2.2, hw.y - 0.8, hw.z + 0.05))])
-
-
-def f11_opa(n):
-    """Opa barges in with his rollator, holds his dentures up (glint, chatter). Room frozen."""
-    E.treatment_room()
-    d = reclined_du()
-    lsd_eyes(d)
-    z = zahnarzt((1.15, -0.25, 0.0), arms8=True, rot_z=R(-90))
-    wave_arms(z, 1, n + 10, period=14, amp=8, spread=0.7)
-    o = opa((-4.0, -1.3, 0.0), rot_z=R(90))
-    toothless(o)
-    f_op = word_f("narrator", 15.822)
-    f_ge = word_f("narrator", 16.974)
-    walk(o, [(1, (-4.0, -1.3, 0)), (f_op + 4, (-1.9, -1.4, 0)), (n, (-1.8, -1.4, 0))], bob=0.04, step=10)
-    C.keys(o.root, "rotation_euler", [(1, (0, 0, R(90))), (f_op + 4, (0, 0, R(90))), (f_ge, (0, 0, R(40)))])
-    o.arm(0, [(1, (R(-50), 0, 0)), (f_ge - 6, (R(-50), 0, 0)), (f_ge, (R(-170), 0, R(10)))])
-    hp = hand_world(o, 0, f_ge)
-    g, jaw = E.dentures(tuple(hp + Vector((0.0, -0.05, 0.25))), 1.4)
-    attach(g, o.arms[0], f_ge)
-    C.keys(g, "scale", [(1, (0, 0, 0)), (f_ge - 3, (0, 0, 0)), (f_ge, (1, 1, 1))])
-    E.chatter(jaw, f_ge, n, period=4)
-    glint(hp + Vector((0.2, -0.3, 0.55)), f_ge + 2, o.arms[0])
-    o.look([(1, (0, 0))])
-    for b in o.brows:
-        C.key_idx(b, "location", 2, [(1, b.location[2] - 0.04)])
-    d.look([(1, (-30, 0))])
-    z.look([(1, (0, 0)), (f_op, (30, 0))])
-    mouth_open(z, [(1, (1, 1)), (f_op + 2, (1.1, 1.8))])
-    cam((0.0, -6.8, 2.7), (-0.4, -0.4, 1.7), 26, [(1, (0.0, -6.8, 2.7)), (n, (-0.2, -6.0, 2.6))])
-    tgt_moves([(1, (-0.9, -1.2, 1.7)), (f_op + 4, (-0.5, -0.8, 1.8)), (n, (-0.6, -0.8, 2.0))])
-
-
-def f12_bohrmal(n):
-    """'Hier.' – Opa slaps the dentures on the tool tray. 'Bohr mal bei mir.' – points at them."""
-    h = E.treatment_room()
-    o = opa((0.45, -1.75, 0.0), rot_z=R(40), rollator=False)
-    toothless(o)
-    speak(o, "O2", 1.1)
-    f_hi = word_f("opa", 3.263)
-    f_bo = word_f("opa", 3.939)
-    tray = Vector(h["tray"])
-    o.arm(0, [(1, (R(-110), 0, R(15))), (f_hi - 4, (R(-130), 0, R(15))), (f_hi + 1, (R(-80), 0, R(5))),
-              (f_hi + 8, (R(-50), 0, 0))])
-    hp = hand_world(o, 0, 1)
-    g1, j1 = E.dentures(tuple(hp + Vector((0.05, -0.05, 0.2))), 1.2)
-    attach(g1, o.arms[0], 1)
-    C.keys(g1, "scale", [(1, (1, 1, 1)), (f_hi + 1, (1, 1, 1)), (f_hi + 2, (0, 0, 0))])
-    E.chatter(j1, 1, f_hi, period=4)
-    g2, j2 = E.dentures(tuple(tray + Vector((0.0, 0.05, 0.06))), 1.2)
-    g2.rotation_euler[2] = R(-150)
-    C.keys(g2, "scale", [(1, (0, 0, 0)), (f_hi + 1, (0, 0, 0)), (f_hi + 2, (1.25, 1.25, 0.8)), (f_hi + 5, (1, 1, 1))])
-    E.chatter(j2, f_hi + 6, n, period=4)
-    p0 = g2.location.copy()
-    C.keys(g2, "location", [(f_hi + 6, p0)] + [(f_hi + 6 + 4 * k, p0 + Vector((0, 0, 0.12 if k % 2 else 0))) for k in range(1, 10)])
-    o.arm(1, [(1, (R(-50), 0, 0)), (f_bo - 3, (R(-50), 0, 0)), (f_bo + 2, (R(-95), 0, R(-20)))])
-    o.lids_to([(1, 0.3)])
-    o.lids = []
-    o.look([(1, (-20, -20)), (f_bo, (0, 0))])
-    mouth_open(o, [(1, (1, 1))])
-    hw = head_world(o)
-    cam((2.4, -4.0, 2.3), (0.9, -1.3, 1.8), 30, [(1, (2.5, -4.1, 2.3)), (n, (2.3, -3.7, 2.25))])
-    tgt_moves([(1, (0.8, -1.5, 2.0)), (f_hi, (0.95, -1.2, 1.8)), (n, (0.8, -1.4, 1.95))])
-
-
-def f13_biss(n):
-    """The dentures hop from hand to hand and bite all eight. Dr. Bohr jumps and screams. Opa watches, smug."""
-    E.treatment_room()
-    d = reclined_du()
-    lsd_eyes(d)
-    z = zahnarzt((0.9, -0.9, 0.0), arms8=True, rot_z=R(-10), tools=False)
-    wave_arms(z, 1, n + 10, period=6, amp=22, spread=0.9)
-    o = opa((-1.7, -1.5, 0.0), rot_z=R(25), rollator=False)
-    toothless(o)
-    o.arm(0, [(1, (R(-70), 0, R(40)))])
-    o.arm(1, [(1, (R(-70), 0, R(-40)))])
-    o.lids_to([(1, 0.45)])
-    o.lids = []
-    mouth_open(o, [(1, (1.3, 0.5))])
-    f_be = word_f("narrator", 18.093)
-    f_ac = word_f("narrator", 19.318)
-    bites = [int(f_be - 4 + k * (n - 6 - f_be + 4) / 7) for k in range(8)]
-    order = [1, 0, 3, 2, 5, 4, 7, 6]
-    g, jaw = E.dentures((0, 0, 0), 1.9)
-    pts = []
-    for k, (fb, ai) in enumerate(zip(bites, order)):
-        hp = hand_world(z, ai, fb)
-        pts.append((fb, hp + Vector((0, -0.18, 0.05))))
-    start = pts[0][1] + Vector((-1.2, -0.8, -1.0))
-    C.keys(g, "location", [(1, start), (bites[0] - 6, start)] + [(fb, p) for fb, p in pts])
-    for (fa, pa), (fb2, pb) in zip(pts, pts[1:]):   # hop arcs between the hands
-        mid = (pa + pb) / 2 + Vector((0, -0.2, 0.45))
-        C.keys(g, "location", [((fa + fb2) // 2, mid)])
-    C.keys(g, "rotation_euler", [(1, (0, 0, 0))] + [(fb, (0, 0, R(30 * (1 if k % 2 else -1)))) for k, (fb, _) in enumerate(pts)])
-    for fb, ai in zip(bites, order):   # clamp + the bitten arm jerks up
-        C.keys(jaw, "rotation_euler", [(fb - 3, (R(-35), 0, 0)), (fb, (0, 0, 0)), (fb + 2, (R(-10), 0, 0))])
-        base = fan_pose(ai, 0.9)
-        z.arm(ai, [(fb, base), (fb + 2, (base[0] + R(-35), base[1], base[2])), (fb + 5, base)])
-    # Dr. Bohr hops, screams
-    C.key_idx(z.root, "location", 2, [(f, 0.25 if i % 2 else 0.0) for i, f in enumerate(range(bites[0], n + 4, 4))])
-    mouth_open(z, [(1, (1, 1)), (bites[0], (1.4, 2.6))])
+    speak(z, "Z2")
+    wave_arms(z, 1, n + 10, period=24, amp=4, spread=0.6)
     z.lids_to([(1, 0.0)])
     z.lids = []
     z.pupil_size([(1, 0.6)])
     for b in z.brows:
-        C.key_idx(b, "location", 2, [(1, b.location[2] + 0.1)])
-    shake_body(z, bites[0], n, amp=4, period=4)
-    c, tgt = cam((0.0, -5.2, 2.4), (0.4, -0.9, 2.1), 26, [(1, (0.0, -5.2, 2.4)), (n, (0.1, -4.7, 2.4))])
-    C.shake(c, bites[0], n, amp=0.03, seed=7)
+        C.key_idx(b, "location", 2, [(1, b.location[2] + 0.12)])
+    if z.glasses:
+        C.keys(z.glasses, "location", [(1, z.glasses.location.copy()), (12, z.glasses.location + Vector((0, 0, -0.12)))])
+    hw = head_world(z)
+    cam((hw.x - 2.6, hw.y - 0.9, hw.z + 0.05), (hw.x, hw.y, hw.z - 0.3), 34,
+        [(1, (hw.x - 2.7, hw.y - 0.9, hw.z + 0.05)), (n, (hw.x - 2.2, hw.y - 0.8, hw.z + 0.05))])
 
 
-def f14_kuendigt(n):
-    """'Der Zahnarzt kündigt.' – Dr. Bohr throws all eight tools in the air and storms out.
-    'Du kriegst ein Bonbon.' – Opa hands du a sweet; du sits up in the chair, beaming."""
-    h = E.treatment_room()
+def s10_chat(n):
+    """du in the chair types on his phone (chat comes in post), rainbow still pouring out of his mouth."""
+    E.treatment_room()
     d = reclined_du()
+    rave_look(d, 1)
     lsd_eyes(d)
-    z = zahnarzt((0.9, -0.9, 0.0), arms8=True, rot_z=R(-10))
-    f_ku = word_f("narrator", 20.796)
-    f_bo = word_f("narrator", 22.041)
-    for i in range(8):
-        base = fan_pose(i, 0.9)
-        z.arm(i, [(1, base), (f_ku - 3, base), (f_ku + 1, (R(-160), R(10 * (1 if i % 2 else -1)), 0))])
-    rnd = random.Random(3)
-    for i, t in enumerate(z.tools):   # tools fly up and away
-        hp = hand_world(z, i, f_ku + 1)
-        C.keys(t, "scale", [(1, (1, 1, 1)), (f_ku + 1, (1, 1, 1)), (f_ku + 2, (0, 0, 0))])
-        fl = E.TOOLS[i % 4](tuple(hp), 1.1)
-        p1 = hp + Vector((rnd.uniform(-2.5, 2.5), rnd.uniform(-1, 1), rnd.uniform(2.5, 4)))
-        C.keys(fl, "scale", [(1, (0, 0, 0)), (f_ku + 1, (0, 0, 0)), (f_ku + 2, (1, 1, 1))])
-        C.keys(fl, "location", [(f_ku + 1, hp), (f_ku + 12, p1), (f_ku + 30, p1 + Vector((0, 0, -6)))])
-        C.keys(fl, "rotation_euler", [(f_ku + 1, (0, 0, 0)), (f_ku + 30, (R(rnd.uniform(300, 700)), R(rnd.uniform(-200, 200)), 0))])
-    # he storms off to the left (camera side)
-    walk(z, [(1, (0.9, -0.9, 0)), (f_ku + 6, (0.9, -0.9, 0)), (f_ku + 24, (-3.5, -3.5, 0))], bob=0.07, step=6)
-    C.keys(z.root, "rotation_euler", [(f_ku + 4, (0, 0, R(-10))), (f_ku + 8, (0, 0, R(55)))])
-    mouth_open(z, [(1, (1.2, 1.6)), (f_ku, (1.6, 0.4))])
-    for b in z.brows:
+    mouth_open(d, [(1, (1.7, 2.6))])
+    d.arm(0, [(1, (R(-110), 0, R(25)))])
+    d.arm(1, [(1, (R(-105), 0, R(-25)))])
+    hp = hand_world(d, 0, 1)
+    ph = C.phone(tuple(hp + Vector((0.15, -0.15, 0.1))))
+    attach(ph, d.arms[0], 1)
+    for f in range(1, n + 4, 2):
+        d.arm(1, [(f, (R(-105 + (6 if (f // 2) % 2 else 0)), 0, R(-25)))])
+    mp = head_pt(d, (0, -0.66, -0.3), 1)
+    grp = C.empty(tuple(mp), "rainbow")
+    cols = [(1.0, 0.1, 0.1), (1.0, 0.5, 0.05), (1.0, 0.92, 0.1), (0.15, 0.85, 0.25), (0.15, 0.45, 1.0), (0.6, 0.2, 0.95)]
+    ctr = mp + Vector((0, -1.65, 0.0))
+    for i, col in enumerate(cols):
+        C.torus(tuple(ctr), 1.6 + 0.12 * (2.5 - i), 0.06, C.emit("rb%d" % i, col, 1.6), grp,
+                rot=(R(-90), 0, R(90)), name="rbband", half=True)
+    hw = head_world(d)
+    cam((hw.x - 1.6, hw.y - 2.6, hw.z + 0.6), (hw.x, hw.y - 0.5, hw.z - 0.4), 30,
+        [(1, (hw.x - 1.7, hw.y - 2.8, hw.z + 0.6)), (n, (hw.x - 1.5, hw.y - 2.4, hw.z + 0.55))])
+
+
+def s11_regelt(n):
+    """Opa in the waiting room listens to the voice note, phone at his ear, lowers his shades: on it."""
+    E.waiting_room()
+    o = opa((-0.6, 1.2, 0.1), seated=True, rollator=False)
+    rave_look(o, 3, shades=True)
+    o.arm(1, [(1, (R(-150), 0, R(-55)))])
+    hp = hand_world(o, 1, 1)
+    ph = C.phone(tuple(hp + Vector((-0.1, -0.1, 0.1))))
+    attach(ph, o.arms[1], 1)
+    shades = [ob for ob in C.bpy.data.objects if ob.name.startswith("opa_shades")]
+    for sh in shades:
+        C.keys(sh, "location", [(1, sh.location.copy()), (8, sh.location.copy()), (13, sh.location + Vector((0, 0, -0.12)))])
+    for b in o.brows:
+        C.key_idx(b, "location", 2, [(1, b.location[2]), (12, b.location[2] - 0.06)])
+    C.key_idx(o.head, "rotation_euler", 0, [(1, 0), (6, R(8)), (11, 0), (16, R(8)), (21, 0)])
+    mouth_open(o, [(1, (1, 1)), (12, (1.5, 0.5))])
+    hw = head_world(o)
+    cam((hw.x + 0.3, hw.y - 3.0, hw.z - 0.1), (hw.x, hw.y, hw.z - 0.3), 36,
+        [(1, (hw.x + 0.3, hw.y - 3.1, hw.z - 0.1)), (n, (hw.x + 0.3, hw.y - 2.6, hw.z - 0.1))])
+
+
+def s12_tuer(n):
+    """The door flies open: Opa Heinz – in a white coat, head mirror, shades and glowsticks – rolls in."""
+    E.treatment_room()
+    d = reclined_du()
+    rave_look(d, 1)
+    lsd_eyes(d)
+    z = zahnarzt((1.15, -0.25, 0.0), arms8=True, rot_z=R(-90))
+    wave_arms(z, 1, n + 10, period=14, amp=8, spread=0.7)
+    # door in the left wall, swings open
+    door = C.empty((-4.05, -1.0, 0.0), "doorpiv")
+    C.box((-4.05, -1.7, 1.55), (0.08, 1.4, 3.1), C.clay("trdoor", (0.98, 0.98, 0.98), bump=0.02), door, 0.03, "door")
+    f_pl = word_f("narrator", 16.164)
+    f_op = word_f("narrator", 17.579)
+    f_ki = word_f("narrator", 18.647)
+    C.keys(door, "rotation_euler", [(1, (0, 0, 0)), (f_pl, (0, 0, 0)), (f_pl + 4, (0, 0, R(-105))), (f_pl + 8, (0, 0, R(-95)))])
+    o = rave_opa((-4.8, -1.7, 0.0), R(90), kittel_on=True)
+    walk(o, [(1, (-4.8, -1.7, 0)), (f_pl + 4, (-4.8, -1.7, 0)), (f_op, (-1.9, -1.6, 0))], bob=0.04, step=10)
+    C.keys(o.root, "rotation_euler", [(f_op, (0, 0, R(90))), (f_op + 6, (0, 0, R(30)))])
+    honk(o, f_op + 2, 2)
+    o.arm(1, [(1, (R(-50), 0, 0)), (f_op + 2, (R(-44), 0, R(4))), (f_op + 12, (R(-50), 0, 0))])
+    glint(head_world(o, 0.6, f_ki) + Vector((0, -0.7, 0.0)), f_ki, o.head)
+    mouth_open(o, [(1, (1.5, 0.6))])
+    d.look([(1, (-30, 0))])
+    z.look([(1, (0, 0)), (f_pl + 4, (30, 0))])
+    mouth_open(z, [(1, (1, 1)), (f_pl + 6, (1.1, 1.9))])
+    cam((0.0, -6.8, 2.6), (-0.6, -0.6, 1.8), 26, [(1, (0.0, -6.8, 2.6)), (n, (-0.4, -5.6, 2.5))])
+    tgt_moves([(1, (-1.4, -1.0, 1.8)), (f_op, (-0.8, -0.8, 1.9)), (n, (-1.2, -1.2, 2.1))])
+
+
+def s13_wer(n):
+    """Dentist, eyes narrowed: 'Und wer sind Sie?'"""
+    E.treatment_room()
+    z = zahnarzt((0.9, -0.6, 0.0), arms8=True, rot_z=R(-40))
+    speak(z, "Z3")
+    wave_arms(z, 1, n + 10, period=24, amp=4, spread=0.5)
+    z.lids_to([(1, 0.55)])
+    z.lids = []
+    z.look([(1, (20, -5))])
+    for i, b in enumerate(z.brows):
         C.key_idx(b, "location", 2, [(1, b.location[2] - 0.05)])
-    # Opa with a sweet for du; du sits up (chair pivot comes up)
-    o = opa((-1.25, -1.25, 0.0), rot_z=R(70), rollator=False)
+    hw = head_world(z)
+    cam((hw.x - 2.0, hw.y - 3.0, hw.z + 0.1), (hw.x, hw.y, hw.z - 0.45), 34,
+        [(1, (hw.x - 2.1, hw.y - 3.2, hw.z + 0.1)), (n, (hw.x - 1.8, hw.y - 2.7, hw.z + 0.1))])
+
+
+def s14_oberarzt(n):
+    """Hero shot, low angle: 'Ich bin der Oberarzt.' (head mirror glints) – 'Seit 1971.' (shades come off)."""
+    E.treatment_room()
+    o = rave_opa((-1.5, -1.6, 0.0), R(30), kittel_on=True)
+    speak(o, "O1")
+    speak(o, "O2")
+    f_ob = word_f("opa", 0.927)
+    f_19 = word_f("opa", 2.137)
+    glint(head_world(o, 0.6, f_ob) + Vector((0.2, -0.75, 0.0)), f_ob + 2, o.head)
+    C.key_idx(o.head, "rotation_euler", 0, [(1, 0), (f_ob, R(-10))])
+    shades = [ob for ob in C.bpy.data.objects if ob.name.startswith("opa_shades")]
+    for sh in shades:
+        p0 = sh.location.copy()
+        C.keys(sh, "location", [(1, p0), (f_19 - 4, p0), (f_19 + 4, p0 + Vector((0, -0.25, 0.9)))])
+        C.keys(sh, "scale", [(1, sh.scale.copy()), (f_19 + 4, sh.scale.copy()), (f_19 + 6, (0, 0, 0))])
+    o.arm(1, [(1, (R(-50), 0, 0)), (f_19 - 6, (R(-50), 0, 0)), (f_19, (R(-165), 0, R(-15))), (f_19 + 10, (R(-60), 0, 0))])
+    o.lids_to([(1, 0.35), (f_19 + 4, 0.1)])
+    o.lids = []
+    wink(o, f_19 + 16, hold=8)
+    hw = head_world(o)
+    c, tgt = cam((hw.x + 0.9, hw.y - 3.2, hw.z - 0.9), (hw.x, hw.y, hw.z - 0.3), 30,
+                 [(1, (hw.x + 0.9, hw.y - 3.4, hw.z - 0.9)), (n, (hw.x + 0.7, hw.y - 2.6, hw.z - 0.7))])
+
+
+def s15_zaehne(n):
+    """Dentist, sceptical, leaning in: 'Haben Sie überhaupt Zähne?'"""
+    E.treatment_room()
+    z = zahnarzt((0.9, -0.6, 0.0), arms8=True, rot_z=R(-40))
+    speak(z, "Z4")
+    wave_arms(z, 1, n + 10, period=24, amp=4, spread=0.5)
+    C.keys(z.body, "rotation_euler", [(1, (0, 0, 0)), (n, (R(12), 0, 0))])
+    for i, b in enumerate(z.brows):
+        C.key_idx(b, "location", 2, [(1, b.location[2] + (0.13 if i else -0.03))])
+    z.lids_to([(1, 0.4)])
+    z.lids = []
+    hw = head_world(z)
+    cam((hw.x - 2.0, hw.y - 3.0, hw.z + 0.1), (hw.x, hw.y, hw.z - 0.45), 34,
+        [(1, (hw.x - 2.0, hw.y - 3.0, hw.z + 0.1)), (n, (hw.x - 1.6, hw.y - 2.4, hw.z + 0.05))])
+
+
+def s16_zweipaar(n):
+    """'Hier.' – one set of dentures. 'Zwei Paar.' – the second. Both chatter at the dentist."""
+    E.treatment_room()
+    o = opa((-1.5, -1.6, 0.0), rot_z=R(30), rollator=False)
+    rave_look(o, 3)
+    kittel(o)
     toothless(o)
-    o.arm(1, [(1, (R(-50), 0, 0)), (f_bo - 8, (R(-50), 0, 0)), (f_bo - 2, (R(-100), 0, R(-25)))])
-    hp = hand_world(o, 1, f_bo - 2)
-    bb = E.bonbon(tuple(hp + Vector((0.05, -0.12, 0.08))), s=1.3)
-    attach(bb, o.arms[1], f_bo - 2)
-    C.keys(bb, "scale", [(1, (0, 0, 0)), (f_bo - 4, (0, 0, 0)), (f_bo - 1, (1.4, 1.4, 1.4)), (f_bo + 3, (1, 1, 1))])
-    glint(hp + Vector((0.1, -0.25, 0.25)), f_bo, o.arms[1])
-    piv = h["dpiv"]
-    C.keys(piv, "rotation_euler", [(1, (R(-28), 0, 0)), (f_bo - 6, (R(-28), 0, 0)), (f_bo + 2, (R(-6), 0, 0))])
-    mouth_open(d, [(1, (1.3, 0.8)), (f_bo, (1.3, 0.8)), (f_bo + 3, (2.0, 1.4))])
-    d.look([(1, (0, 0)), (f_bo - 2, (30, -10))])
-    cam((0.0, -6.4, 2.5), (-0.1, -0.6, 1.7), 27, [(1, (0.0, -6.4, 2.5)), (f_bo - 8, (-0.2, -5.6, 2.4)), (n, (-0.4, -4.6, 2.3))])
-    tgt_moves([(1, (0.2, -0.7, 1.9)), (f_bo - 8, (-0.5, -0.6, 1.8)), (n, (-0.6, -0.5, 1.9))])
-
-
-def f15_glas(n):
-    """Outside: Opa rolls out with the whole bonbon jar in his rollator basket, dentures back in. du follows,
-    cheek full. 'Heinz regelt.' – wink, thumbs up, honk."""
-    tg = E.praxis_exterior()
-    o = opa((0.0, 2.9, 0.0), rot_z=R(0))
-    jar = E.bonbon_jar((0, 0, 0), 0.95)
-    jar.parent = o.rol
-    jar.location = (0, -0.12, 0.66)
-    d = du((-1.1, 3.4, 0.0), rot_z=R(8))
-    lsd_eyes(d, size=1.6)
-    C.sphere(tuple(head_pt(d, (0.42, -0.45, -0.25))), 0.2, (0.8, 0.7, 0.8), C.clay("du_skin_cheek", (0.8, 0.5, 0.32)),
-             d.head, name="cheekbulge")
-    f_gl = word_f("narrator", 23.737)
-    f_r = word_f("opa", 5.063)
-    walk(o, [(1, (0.0, 2.9, 0)), (f_r - 6, (0.15, -1.5, 0))], bob=0.03, step=12)
-    walk(d, [(1, (-1.1, 3.4, 0)), (f_r - 2, (-1.15, -0.6, 0))], bob=0.05, step=10)
-    sc = C.bpy.context.scene
-    sc.frame_set(f_gl)
-    C.bpy.context.view_layer.update()
-    jp = jar.matrix_world.translation.copy()
-    sc.frame_set(1)
-    glint(jp + Vector((0.2, -0.35, 0.75)), f_gl + 1, o.rol)
-    C.keys(jar, "scale", [(1, (1, 1, 1)), (f_gl - 1, (1, 1, 1)), (f_gl + 2, (1.15, 1.15, 1.15)), (f_gl + 5, (1, 1, 1))])
-    speak(o, "O3")
-    wink(o, f_r + 2, hold=10)
-    o.arm(0, [(1, (R(-50), 0, 0)), (f_r - 4, (R(-50), 0, 0)), (f_r + 4, (R(-150), 0, R(30))), (n, (R(-150), 0, R(30)))])
-    honk(o, f_r + 18, 2)
-    o.arm(1, [(1, (R(-50), 0, 0)), (f_r + 14, (R(-50), 0, 0)), (f_r + 18, (R(-44), 0, R(4))), (f_r + 28, (R(-50), 0, 0))])
-    C.key_idx(o.head, "rotation_euler", 1, [(1, 0), (f_r, 0), (f_r + 6, R(-8))])
-    mouth_open(o, [(1, (1.5, 0.7)), (f_r - 2, (1.5, 0.7))])   # big grin, all teeth back in
-    o.look([(1, (0, -5))])
+    speak(o, "O3", 1.1)
+    speak(o, "O4", 1.1)
+    f_hi = word_f("opa", 4.275)
+    f_zw = word_f("opa", 4.835)
+    HOLD = (R(-120), 0, R(15))
+    o.arm(0, [(1, (R(-50), 0, 0)), (f_hi - 4, (R(-50), 0, 0)), (f_hi + 1, HOLD)])
+    o.arm(1, [(1, (R(-50), 0, 0)), (f_zw - 4, (R(-50), 0, 0)), (f_zw + 1, (R(-120), 0, R(-15)))])
+    for side, f0 in ((0, f_hi + 1), (1, f_zw + 1)):
+        hp = hand_world(o, side, f0)
+        g, jaw = E.dentures(tuple(hp + Vector((0.0, -0.18, 0.15))), 1.5)
+        attach(g, o.arms[side], f0)
+        C.keys(g, "scale", [(1, (0, 0, 0)), (f0 - 2, (0, 0, 0)), (f0 + 1, (1.3, 1.3, 1.3)), (f0 + 4, (1, 1, 1))])
+        E.chatter(jaw, f0 + 2, n + 5, period=4 if side else 3)
     o.lids_to([(1, 0.3)])
-    tooth_wiggle(tg, f_r + 4, 1.2)
-    c, tgt = cam((0.3, -8.0, 2.6), (0.0, 2.5, 2.2), 30,
-                 [(1, (0.3, -8.2, 2.6)), (f_gl, (0.3, -7.2, 2.5)), (f_r - 8, (0.1, -6.6, 2.5)), (n, (0.1, -6.2, 2.5))])
-    hw_end = Vector((0.15, -1.5, 2.65))
-    tgt_moves([(1, (0.0, 2.5, 2.0)), (f_gl, (0.0, 0.5, 1.8)), (f_r - 8, tuple(hw_end - Vector((0.25, 0, 0.4)))),
-               (n, tuple(hw_end - Vector((0.25, 0, 0.4))))])
-    C.keys(c.data, "lens", [(1, 30), (f_gl, 30), (f_r - 8, 40)])
+    o.lids = []
+    hw = head_world(o)
+    cam((hw.x + 0.6, hw.y - 3.6, hw.z - 0.5), (hw.x, hw.y, hw.z - 0.6), 30,
+        [(1, (hw.x + 0.6, hw.y - 3.8, hw.z - 0.5)), (n, (hw.x + 0.5, hw.y - 3.2, hw.z - 0.5))])
+
+
+def s17_gluck(n):
+    """du sits up, beaming. Opa (coat) thumbs up next to him. Behind them the dentist hops – dentures on his finger."""
+    h = E.treatment_room()
+    C.keys(h["dpiv"], "rotation_euler", [(1, (R(-6), 0, 0))])
+    d = reclined_du()
+    rave_look(d, 1)
+    lsd_eyes(d, size=1.6)
+    mouth_open(d, [(1, (2.0, 1.2))])
+    d.arm(1, [(1, (R(-150), 0, R(-25)))])
+    o = opa((-1.3, -1.1, 0.0), rot_z=R(15), rollator=False)
+    rave_look(o, 3, shades=True)
+    kittel(o)
+    o.arm(0, [(1, (R(-150), 0, R(30)))])
+    mouth_open(o, [(1, (1.5, 0.7))])
+    z = zahnarzt((1.6, 0.6, 0.0), arms8=True, tools=False, rot_z=R(-30))
+    wave_arms(z, 1, n + 10, period=6, amp=22, spread=0.9)
+    hp = hand_world(z, 1, 1)
+    g, jaw = E.dentures(tuple(hp + Vector((0, -0.1, 0.0))), 1.3)
+    attach(g, z.arms[1], 1)
+    E.chatter(jaw, 1, n + 5, period=3)
+    C.key_idx(z.root, "location", 2, [(f, 0.25 if (f // 4) % 2 else 0.0) for f in range(1, n + 6, 4)])
+    mouth_open(z, [(1, (1.4, 2.4))])
+    cam((0.2, -5.2, 2.3), (0.1, -0.4, 1.9), 28, [(1, (0.2, -5.4, 2.3)), (n, (0.1, -4.8, 2.3))])
+
+
+def s18_rave(n):
+    """Back at the rave: the dentist dances with eight glowsticks, Opa (rollator, shades) and du next to him.
+    Opa winks, thumbs up, honks."""
+    h = E.rave()
+    z = zahnarzt((0.0, 0.6, 0.0), arms8=True, tools=False)
+    rave_look(z, 4, shades=True)
+    for i in range(8):
+        stick_in_hand(z, i, i, 1)
+    wave_arms(z, 1, n + 10, period=10, amp=26, spread=0.95)
+    for i, f in enumerate(range(1, n + 10, 5)):
+        C.key_idx(z.body, "location", 2, [(f, 0.12 if i % 2 else 0.0)])
+    mouth_open(z, [(1, (1.6, 1.4))])
+    d = du((-1.45, -0.2, 0.0), rot_z=R(15))
+    rave_look(d, 1)
+    lsd_eyes(d, size=1.5)
+    stick_in_hand(d, 1, 2, 1)
+    dance(d, 1, n, period=10)
+    o = rave_opa((1.5, -0.3, 0.0), R(-15))
+    for i, f in enumerate(range(1, n + 10, 5)):
+        C.key_idx(o.body, "location", 2, [(f, 0.08 if i % 2 else 0.0)])
+    f_end = seg_f("END")
+    o.arm(0, [(f, (R(-170 + (20 if (f // 5) % 2 else 0)), 0, R(12))) for f in range(1, f_end - 20, 5)] +
+          [(f_end - 8, (R(-150), 0, R(30)))])
+    wink(o, f_end - 6, hold=12)
+    honk(o, f_end + 4, 2)
+    for f in range(8, f_end - 30, 24):
+        honk(o, f, 1)
+    o.arm(1, [(1, (R(-50), 0, 0)), (f_end + 2, (R(-44), 0, R(4))), (f_end + 14, (R(-50), 0, 0))])
+    mouth_open(o, [(1, (1.5, 0.7))])
+    for i, g in enumerate(h["lasers"]):
+        C.keys(g, "rotation_euler", [(1, (0, 0, R(-40 + i * 16))), (n, (0, 0, R(-40 + i * 16 + (60 if i % 2 else -60))))])
+    C.keys(h["ball"], "rotation_euler", [(1, (0, 0, 0)), (n, (0, 0, R(300)))])
+    c, tgt = cam((0.0, -7.4, 2.2), (0.0, 0.3, 1.8), 28, [(1, (0.0, -8.0, 2.2)), (f_end - 10, (0.0, -6.6, 2.1)),
+                                                        (n, (0.0, -6.2, 2.1))])
+    tgt_moves([(1, (0.0, 0.3, 1.8)), (f_end - 10, (0.1, 0.0, 1.9)), (n, (0.15, 0.0, 1.95))])
 
 
 # ------------------------------------------------------------ main ---

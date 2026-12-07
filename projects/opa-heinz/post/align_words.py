@@ -33,17 +33,17 @@ SCRIPTS_EP05 = {
     "richterin": ["Der Angeklagte möge sich erheben.", "Herr Verteidiger,", "ist Ihr Mandant ein Möbelstück?",
                   "Wogegen?"],
 }
-SCRIPTS_EP06 = {
-    "narrator": ["Dienstag.", "Du musst zum Zahnarzt.", "Nur Kontrolle.", "Im Wartezimmer nimmst du LSD.",
-                 "Ein kleines Papier.", "Im Aquarium schwimmt jetzt ein Wal.", "Der Zahnarzt hat acht Arme.",
-                 "Du machst den Mund auf.", "Ein Regenbogen kommt raus.", "Der Bohrer singt.", "Du singst mit.",
-                 "Dann kommt Opa Heinz.", "Mit seinem Gebiss.", "Das Gebiss beißt den Zahnarzt.", "Achtmal.",
-                 "Der Zahnarzt kündigt.", "Du kriegst ein Bonbon.", "Opa kriegt das ganze Glas."],
-    "opa": ["Keine Angst, Junge.", "Ich hab meine Zähne auch dabei.", "Hier.", "Bohr mal bei mir.", "Heinz regelt."],
-    "zahnarzt": ["Der Nächste, bitte!", "Einmal ganz weit aufmachen!", "Bitte nicht mitsingen."],
+SCRIPTS_EP06 = {   # v2 (EP01 style)
+    "narrator": ["Du warst die ganze Nacht mit Opa Heinz auf einem Rave.", "Und heute hast du einen Zahnarzttermin.",
+                 "Du bist noch voll auf LSD.", "Du musst normal wirken.", "Easy.", "Du gibst dem Zahnarzt die Hand.",
+                 "Allen acht.", "Du machst den Mund auf.", "Ein Regenbogen kommt raus.", "Du schreibst Opa Heinz.",
+                 "Heinz regelt.", "Plötzlich geht die Tür auf.", "Opa Heinz.", "Im Kittel.",
+                 "Glückwunsch. Keine Löcher.", "Und dein Zahnarzt geht jetzt jeden Dienstag mit Opa Heinz raven."],
+    "opa": ["Ich bin der Oberarzt.", "Seit 1971.", "Hier.", "Zwei Paar."],
+    "zahnarzt": ["Einmal ganz weit aufmachen!", "Das ist kein Karies.", "Und wer sind Sie?", "Haben Sie überhaupt Zähne?"],
 }
 # spoken length weight of a word (digits are read as words)
-SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde"}
+SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde", "1971.": "neunzehnhunderteinundsiebzig", "1971": "neunzehnhunderteinundsiebzig"}
 
 
 def chunks(path, noise="-38dB", d=0.13):

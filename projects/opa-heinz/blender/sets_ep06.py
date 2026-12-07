@@ -198,7 +198,7 @@ def praxis_exterior():
     """Practice front at y=4: white facade, door, 'ZAHNARZT' sign, giant clay tooth above, 'DR. BOHR' plate."""
     world_color((0.6, 0.75, 0.95), 0.9)
     plane((0, -2, 0), (60, 30), tiles("pave6", (0.72, 0.7, 0.68), scale=1.0, rough=0.5), name="pave")
-    fac = clay("facade6", (0.95, 0.93, 0.88), bump=0.05, rough=0.7)
+    fac = clay("facade6", (0.98, 0.72, 0.55), bump=0.05, rough=0.7)
     box((0, 6.5, 4.5), (18, 5, 9), fac, bevel=0, name="building")
     box((0, 4.02, 0.08), (18, 0.05, 0.16), clay("plinth", (0.5, 0.5, 0.52), bump=0.1), bevel=0)
     box((0, 3.98, 1.5), (1.9, 0.12, 3.0), glass("doorglass", (0.6, 0.8, 0.95), 0.6), bevel=0.02, name="door")
@@ -241,14 +241,14 @@ def praxis_exterior():
 def waiting_room():
     """Back wall y=2.0 with a row of chairs (du sits at x=-0.6), aquarium on a low cabinet at x=1.9,
     door 'BEHANDLUNG 1' on the left wall area (x=-3.2). Returns handles."""
-    world_color((0.9, 0.92, 0.9), 0.5)
+    world_color((0.95, 0.85, 0.6), 0.35)
     h = {}
-    plane((0, 0, 0), (20, 20), tiles("wrfloor", (0.8, 0.78, 0.72), scale=0.7, rough=0.35), name="wrfloor")
-    wall = clay("wrwall", (0.78, 0.9, 0.86), bump=0.03)
+    plane((0, 0, 0), (20, 20), tiles("wrfloor", (0.45, 0.7, 0.92), scale=0.7, rough=0.35), name="wrfloor")
+    wall = clay("wrwall", (0.99, 0.78, 0.35), bump=0.03)
     box((0, 2.2, 3.0), (14, 0.2, 6), wall, bevel=0, name="wrback")
     for sx in (-5.2, 5.2):
         box((sx, -1.0, 3.0), (0.2, 7, 6), wall, bevel=0)
-    box((0, 2.08, 0.5), (14, 0.05, 1.0), clay("dado", MINT, bump=0.02), bevel=0)
+    box((0, 2.08, 0.5), (14, 0.05, 1.0), clay("dado", (0.2, 0.5, 0.9), bump=0.02), bevel=0)
     # chairs
     seat = clay("wrchair", (0.95, 0.55, 0.2), gloss=True)
     leg = _metal("chairleg")
@@ -292,8 +292,8 @@ def waiting_room():
     sign_text("RETTET LEBEN", (0.4, 2.02, 2.05), 0.1, (0.1, 0.1, 0.1))
     for x in (-2.0, 1.5):
         box((x, 0.3, 5.95), (1.6, 0.8, 0.08), emit("wrlamp", (1.0, 0.98, 0.94), 4), bevel=0.01)
-        point_light((x, 0.3, 5.6), 260, (1.0, 0.97, 0.9), 0.6)
-    area_light((0, -7, 3.5), (0, 1.5, 1.4), 550, (1.0, 0.97, 0.94), 7)
+        point_light((x, 0.3, 5.6), 170, (1.0, 0.97, 0.9), 0.6)
+    area_light((0, -7, 3.5), (0, 1.5, 1.4), 360, (1.0, 0.97, 0.94), 7)
     area_light((4, -2, 4), (0, 1, 1.2), 150, (0.9, 0.95, 1.0), 3)
     return h
 
@@ -303,14 +303,14 @@ def treatment_room(chair_angle=-28):
     """Dental chair at the origin facing -y, reclined about the hip pivot (empty 'dpiv' at z=0.9 that also
     carries the patient). Lamp overhead (empty 'dlamp'), tray to the right (x=1.25). Back wall y=2.6.
     Returns handles: dpiv, lamp, tray (world point of the tray top), lampface."""
-    world_color((0.92, 0.95, 0.95), 0.55)
+    world_color((0.7, 0.85, 1.0), 0.35)
     h = {}
-    plane((0, 0, 0), (20, 20), tiles("trfloor", (0.85, 0.87, 0.88), scale=0.6, rough=0.3), name="trfloor")
-    wall = clay("trwall", (0.93, 0.96, 0.96), bump=0.02)
+    plane((0, 0, 0), (20, 20), planks("trfloor", (0.75, 0.5, 0.3), scale=0.6), name="trfloor")
+    wall = clay("trwall", (0.45, 0.75, 0.98), bump=0.02)
     box((0, 2.7, 3.0), (14, 0.2, 6), wall, bevel=0, name="trback")
     for sx in (-4.2, 4.2):
         box((sx, -0.5, 3.0), (0.2, 8, 6), wall, bevel=0)
-    box((0, 2.58, 0.6), (14, 0.05, 1.2), clay("trdado", MINT, bump=0.02), bevel=0)
+    box((0, 2.58, 0.6), (14, 0.05, 1.2), clay("trdado", (0.15, 0.75, 0.6), bump=0.02), bevel=0)
     # cabinets + sink on the back wall
     box((-2.4, 2.25, 0.5), (2.4, 0.6, 1.0), clay("trcab", (0.97, 0.97, 0.97), bump=0.02), bevel=0.03)
     box((-2.4, 2.25, 1.02), (2.5, 0.65, 0.06), clay("trtop", (0.3, 0.32, 0.35), bump=0.02), bevel=0.01)
@@ -325,7 +325,7 @@ def treatment_room(chair_angle=-28):
     sign_text("2X TÄGLICH", (-0.4, 2.54, 3.6), 0.15, (0.1, 0.5, 0.45))
     sign_text("PUTZEN!", (-0.4, 2.54, 3.3), 0.2, (0.85, 0.15, 0.15))
     # chair: base + column fixed, everything else under the pivot
-    seatm = clay("dchair", MINT, gloss=True)
+    seatm = clay("dchair", (0.95, 0.3, 0.45), gloss=True)
     base = clay("dbase", (0.9, 0.9, 0.92), bump=0)
     cyl((0, -0.1, 0.06), 0.5, 0.12, base, verts=40, bevel=0.03)
     cyl((0, -0.1, 0.4), 0.16, 0.6, base, verts=32)
@@ -352,7 +352,7 @@ def treatment_room(chair_angle=-28):
     h["lampface"] = lf
     bpy.ops.object.light_add(type='SPOT', location=(0.3, -0.9, 3.4))
     sp = bpy.context.object
-    sp.data.energy = 350
+    sp.data.energy = 220
     sp.data.spot_size = R(50)
     sp.data.color = (1.0, 0.98, 0.92)
     sp.rotation_euler = (R(-15), 0, 0)
@@ -367,7 +367,96 @@ def treatment_room(chair_angle=-28):
         o = fn((1.0, -0.8 + i * 0.18, 1.64), 0.9)
     for x in (-1.6, 1.6):
         box((x, 0.0, 5.95), (1.6, 0.8, 0.08), emit("trlamp", (1.0, 0.99, 0.97), 4), bevel=0.01)
-        point_light((x, 0.0, 5.6), 220, (1.0, 0.98, 0.94), 0.6)
-    area_light((0, -7, 3.5), (0, 1.5, 1.4), 500, (1.0, 0.97, 0.94), 7)
-    area_light((3.5, -2, 3.5), (0, 0, 1.4), 180, (0.9, 0.95, 1.0), 3)
+        point_light((x, 0.0, 5.6), 140, (1.0, 0.98, 0.94), 0.6)
+    area_light((0, -7, 3.5), (0, 1.5, 1.4), 330, (1.0, 0.96, 0.9), 7)
+    area_light((3.5, -2, 3.5), (0, 0, 1.4), 120, (1.0, 0.85, 0.95), 3)
     return h
+
+
+# ------------------------------------------------------------ rave ---
+NEON = [(1.0, 0.1, 0.6), (0.1, 0.9, 1.0), (0.6, 1.0, 0.1), (1.0, 0.75, 0.05), (0.6, 0.2, 1.0)]
+
+
+def rave(seed=2):
+    """Dark purple club: glowing dance floor tiles, DJ booth with 'RAVE' neon sign at the back (y=4), disco ball,
+    coloured spot lights, laser beams (handles 'lasers' to animate), smoke-free. Dancers stand around y=0."""
+    world_color((0.12, 0.05, 0.2), 0.4)
+    h = {}
+    rnd = random.Random(seed)
+    box((0, 0, -0.05), (16, 14, 0.1), clay("ravebase", (0.05, 0.03, 0.08), bump=0), bevel=0)
+    tiles_ = []
+    for ix in range(-5, 6):
+        for iy in range(-4, 5):
+            col = NEON[(ix * 3 + iy * 7) % 5]
+            t = box((ix * 1.0, iy * 1.0 + 0.5, 0.0), (0.94, 0.94, 0.04), emit("tile%d" % ((ix * 3 + iy * 7) % 5),
+                    col, 1.2), None, 0.02, "dtile")
+            tiles_.append(t)
+    h["tiles"] = tiles_
+    wall = clay("ravewall", (0.18, 0.06, 0.3), bump=0.05)
+    box((0, 5.2, 3.5), (16, 0.2, 7), wall, bevel=0)
+    for sx in (-6.5, 6.5):
+        box((sx, 0, 3.5), (0.2, 14, 7), wall, bevel=0)
+    # DJ booth + sign
+    box((0, 4.2, 0.6), (3.2, 1.0, 1.2), clay("booth", (0.1, 0.1, 0.12), gloss=True), bevel=0.05)
+    box((0, 3.68, 0.6), (3.0, 0.04, 0.12), emit("boothline", (0.1, 0.9, 1.0), 4), bevel=0.01)
+    for sx in (-0.7, 0.7):
+        cyl((sx, 4.2, 1.22), 0.35, 0.05, clay("deck", (0.2, 0.2, 0.22), gloss=True))
+    sign_text("RAVE", (0, 5.05, 3.6), 1.2, (1.0, 0.2, 0.7), extrude=0.05)
+    for o in bpy.data.objects:
+        if o.type == 'FONT' and o.data.body == "RAVE":
+            o.data.materials.clear()
+            o.data.materials.append(emit("ravesign", (1.0, 0.15, 0.65), 6))
+    for x in (-4.5, 4.5):    # speakers
+        box((x, 4.4, 1.5), (1.4, 1.0, 3.0), clay("speaker", (0.08, 0.08, 0.1), bump=0), bevel=0.05)
+        for z in (0.8, 2.0):
+            cyl((x, 3.88, z), 0.45, 0.05, clay("cone", (0.25, 0.25, 0.28), gloss=True), rot=(R(90), 0, 0))
+    # disco ball
+    ball = sphere((0, 1.0, 5.6), 0.6, (1, 1, 1), _metal("discoball", (0.9, 0.9, 0.95), 0.05), seg=16, name="discoball")
+    for poly in ball.data.polygons:
+        poly.use_smooth = False
+    h["ball"] = ball
+    capsule((0, 1.0, 6.2), (0, 1.0, 7.0), 0.02, clay("wire", (0.1, 0.1, 0.1)), None, "wire")
+    # lasers from the booth
+    lasers = []
+    for i in range(6):
+        g = empty((0, 4.0, 2.2), "laser%d" % i)
+        capsule((0, 4.0, 2.2), (0, -6.0, 2.2 + rnd.uniform(-0.5, 2.5)), 0.015,
+                emit("laser%d" % (i % 5), NEON[i % 5], 12), g, "laserbeam")
+        g.rotation_euler[2] = R(-40 + i * 16)
+        lasers.append(g)
+    h["lasers"] = lasers
+    # coloured lights
+    for (x, y), col in zip(((-3, -1), (3, -1), (-2, 3), (2, 3), (0, -3)), NEON):
+        point_light((x, y, 4.0), 260, col, 0.5)
+    area_light((0, -7, 3), (0, 1, 1.5), 160, (0.8, 0.6, 1.0), 6)
+    return h
+
+
+def glowstick(loc, col=0, parent=None, length=0.35, axis=(0, 0, 1)):
+    from mathutils import Vector
+    a = Vector(loc)
+    return capsule(tuple(a), tuple(a + Vector(axis) * length), 0.03, emit("glow%d" % col, NEON[col % 5], 5), parent,
+                   "glowstick")
+
+
+def glow_necklace(head_obj, hw, col=1, name="neckl"):
+    """Glow necklace around the neck (hw = head world point)."""
+    from mathutils import Vector
+    o = torus(tuple(hw + Vector((0, 0, -0.62))), 0.32, 0.03, emit("glow%d" % col, NEON[col % 5], 5), None,
+              rot=(R(-12), 0, 0), name=name)
+    _parent_keep(o, head_obj.parent)
+    return o
+
+
+def sunglasses(head_obj, hw, name="shades"):
+    from mathutils import Vector
+    m = clay("shades", (0.02, 0.02, 0.03), gloss=True)
+    objs = []
+    for sx in (-0.24, 0.24):
+        o = sphere(tuple(hw + Vector((sx, -0.6, 0.08))), 0.21, (1.1, 0.35, 0.8), m, None, name=name)
+        objs.append(o)
+    objs.append(capsule(tuple(hw + Vector((-0.08, -0.66, 0.12))), tuple(hw + Vector((0.08, -0.66, 0.12))), 0.03, m, None,
+                        name + "bridge"))
+    for o in objs:
+        _parent_keep(o, head_obj)
+    return objs
