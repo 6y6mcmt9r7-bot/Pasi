@@ -53,6 +53,18 @@ SCRIPTS_EP07 = {
     "pruefer": ["Ich bräuchte dann Ihre Belege.", "Hier fehlen achtzigtausend Euro.", "Und wer sind Sie?",
                 "Und die achtzigtausend Euro?"],
 }
+SCRIPTS_EP08 = {
+    "narrator": ["Du warst gestern mit Opa Heinz in seinem Kleingarten.", "Und heute hast du ein Bewerbungsgespräch.",
+                 "Du bist noch voll auf Gras.", "Du musst normal wirken.", "Easy.", "Du denkst nach.",
+                 "Vier Minuten lang.", "Dann isst du ihre Kekse.", "Und ihre Zimmerpflanze.",
+                 "Du fängst an zu lachen.", "Und hörst nicht mehr auf.", "Du schreibst Opa Heinz.", "Heinz regelt.",
+                 "Plötzlich raschelt der Gummibaum.", "Opa Heinz.", "Im Anzug.", "Glückwunsch. Du bist eingestellt.",
+                 "Und deine Chefin gießt jetzt jeden Sonntag mit Opa Heinz die Tomaten."],
+    "opa": ["Ich bin seine Referenz.", "Seit 1971.", "Gärtnern.", "Tomaten."],
+    "chefin": ["Was sind Ihre Stärken?", "Wo sehen Sie sich in fünf Jahren?", "Und wer sind Sie?", "Und was kann er?"],
+}
+# EP08: 'Du bist noch voll auf Gras. Du musst normal wirken.' has only a 0.09 s pause -> split there by hand
+CHUNK_SPLIT = {("ep08", "narrator"): [6.36]}
 CHUNK_D = {"pruefer": 0.16}   # the Prüfer take has a 0.155 s breath inside 'Hier fehlen ... Euro'
 # spoken length weight of a word (digits are read as words)
 SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde", "MDMA.": "emdeema", "1971.": "neunzehnhunderteinundsiebzig", "1971": "neunzehnhunderteinundsiebzig"}
@@ -78,9 +90,13 @@ def chunks(path, noise="-38dB", d=0.13):
 def main(adir):
     res = {}
     p = os.path.abspath(adir)
-    scripts = SCRIPTS_EP07 if "ep07" in p else SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
+    scripts = SCRIPTS_EP08 if "ep08" in p else SCRIPTS_EP07 if "ep07" in p else SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
     for src, phrases in scripts.items():
         ch = chunks(os.path.join(adir, src + ".mp3"), d=CHUNK_D.get(src, 0.13) if "ep07" in p else 0.13)
+        for ep_key, src_key in CHUNK_SPLIT:
+            if ep_key in p and src_key == src:
+                for t in CHUNK_SPLIT[(ep_key, src_key)]:
+                    ch = [c for x in ch for c in (((x[0], t - 0.045), (t + 0.045, x[1])) if x[0] < t < x[1] else (x,))]
         if len(ch) != len(phrases):
             raise SystemExit(f"{src}: {len(ch)} chunks vs {len(phrases)} phrases: {ch}")
         words = []

@@ -149,13 +149,31 @@ SOURCES_EP07 = {
 }
 SHARED_EP07 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
 
+SOURCES_EP08 = {
+    "crunch":   ("fs", 362024, None, "fs-362024_crunch.mp3", 0.0, 1.6, 0.0, 0.15),
+    "rustle":   ("fs", 538152, None, "fs-538152_rustle.mp3", 0.0, None, 0.0, 0.15),
+    "laugh":    ("fs", 462251, None, "fs-462251_laugh.mp3", 0.0, 4.0, 0.0, 0.4),
+    "typing":   ("fs", 489424, None, "fs-489424_typing.mp3", 0.0, 3.7, 0.02, 0.2),
+    "water":    ("fs", 739415, None, "fs-739415_water.mp3", 3.3, 6.8, 0.1, 0.4),
+    "birds":    ("fs", 475836, None, "fs-475836_birds.mp3", 0.2, 7.3, 0.3, 0.6),
+    "reggae":   ("fs", 252040, None, "fs-252040_reggae.mp3", 0.0, None, 0.0, 0.0),
+    "tick":     SOURCES_EP07["tick"],
+    "slam":     SOURCES_EP06["slam"],
+    "honk":     SOURCES_EP04["honk"],
+    "honk3":    SOURCES_EP04["honk3"],
+    "boom":     SOURCES_EP05["boom"],
+    "magic":    SOURCES_EP02["magic"],
+    "heartbeat": SOURCES["heartbeat"],
+}
+SHARED_EP08 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
+
 
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
     for other in ("ep01-fuehrerschein", "ep02-elternabend", "ep03-familienfeier", "ep04-ikea", "ep05-gericht",
-                  "ep06-zahnarzt"):
+                  "ep06-zahnarzt", "ep07-steuer"):
         shared = os.path.join(os.path.dirname(os.path.abspath(EP)), other, "audio/assets/raw", fn)
         if os.path.exists(shared):
             return shared
@@ -164,7 +182,7 @@ def fetch(src, sid, fn):
         url = MK.format(id=sid)
     else:  # resolve the preview url from the sound page
         page = subprocess.run(["curl", "-s", "-L", "-m", "30", f"https://freesound.org/s/{sid}/"],
-                              capture_output=True, text=True).stdout
+                              capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         import re
         url = re.search(r"https://cdn\.freesound\.org/previews/\d+/%d_\d+-hq\.mp3" % sid, page).group(0)
     subprocess.run(["curl", "-s", "-L", "-m", "120", "-o", path, url], check=True)
@@ -194,6 +212,9 @@ def main():
     elif "ep05" in EP:
         table = dict(SOURCES_EP05)
         table.update({k: SOURCES[k] for k in SHARED_EP05})
+    elif "ep08" in EP:
+        table = dict(SOURCES_EP08)
+        table.update({k: SOURCES[k] for k in SHARED_EP08})
     elif "ep07" in EP:
         table = dict(SOURCES_EP07)
         table.update({k: SOURCES[k] for k in SHARED_EP07})
