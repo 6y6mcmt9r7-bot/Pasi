@@ -33,8 +33,17 @@ SCRIPTS_EP05 = {
     "richterin": ["Der Angeklagte möge sich erheben.", "Herr Verteidiger,", "ist Ihr Mandant ein Möbelstück?",
                   "Wogegen?"],
 }
+SCRIPTS_EP06 = {
+    "narrator": ["Dienstag.", "Du musst zum Zahnarzt.", "Nur Kontrolle.", "Im Wartezimmer nimmst du LSD.",
+                 "Ein kleines Papier.", "Im Aquarium schwimmt jetzt ein Wal.", "Der Zahnarzt hat acht Arme.",
+                 "Du machst den Mund auf.", "Ein Regenbogen kommt raus.", "Der Bohrer singt.", "Du singst mit.",
+                 "Dann kommt Opa Heinz.", "Mit seinem Gebiss.", "Das Gebiss beißt den Zahnarzt.", "Achtmal.",
+                 "Der Zahnarzt kündigt.", "Du kriegst ein Bonbon.", "Opa kriegt das ganze Glas."],
+    "opa": ["Keine Angst, Junge.", "Ich hab meine Zähne auch dabei.", "Hier.", "Bohr mal bei mir.", "Heinz regelt."],
+    "zahnarzt": ["Der Nächste, bitte!", "Einmal ganz weit aufmachen!", "Bitte nicht mitsingen."],
+}
 # spoken length weight of a word (digits are read as words)
-SPOKEN = {"40": "vierzig", "14": "vierzehn"}
+SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde"}
 
 
 def chunks(path, noise="-38dB", d=0.13):
@@ -56,7 +65,8 @@ def chunks(path, noise="-38dB", d=0.13):
 
 def main(adir):
     res = {}
-    scripts = SCRIPTS_EP05 if "ep05" in os.path.abspath(adir) else SCRIPTS
+    p = os.path.abspath(adir)
+    scripts = SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
     for src, phrases in scripts.items():
         ch = chunks(os.path.join(adir, src + ".mp3"))
         if len(ch) != len(phrases):

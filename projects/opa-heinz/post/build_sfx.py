@@ -105,12 +105,37 @@ SOURCES_EP05 = {
 }
 SHARED_EP05 = ["pop", "ding", "whoosh", "riser", "bloop", "sniff", "sniff2"]
 
+SOURCES_EP06 = {
+    "chatter":  ("fs", 830449, None, "fs-830449_teeth.mp3", 10.0, 12.6, 0.02, 0.1),
+    "drill":    ("fs", 728347, None, "fs-728347_drill.mp3", 1.6, 5.8, 0.15, 0.3),
+    "whale":    ("fs", 171945, None, "fs-171945_whale2.mp3", 9.0, 13.5, 0.1, 0.6),
+    "splash":   ("fs", 869973, None, "fs-869973_splash.mp3", 9.5, 11.5, 0.0, 0.4),
+    "bite":     ("fs", 830093, None, "fs-830093_bite.mp3", 1.1, 1.55, 0.0, 0.05),
+    "bite_b":   ("fs", 830093, None, "fs-830093_bite.mp3", 8.6, 9.1, 0.0, 0.05),
+    "ouch":     ("fs", 628183, None, "fs-628183_ouch.mp3", 0.0, None, 0.0, 0.05),
+    "ouch2":    ("fs", 877615, None, "fs-877615_ouch2.mp3", 0.2, 1.0, 0.0, 0.1),
+    "slam":     ("fs", 724124, None, "fs-724124_slam.mp3", 0.0, None, 0.0, 0.2),
+    "tools":    ("fs", 238650, None, "fs-238650_tools.mp3", 2.7, 4.0, 0.0, 0.3),
+    "bubbles":  ("fs", 882270, None, "fs-882270_bubbles.mp3", 0.0, None, 0.05, 0.4),
+    "candy":    ("fs", 734545, None, "fs-734545_candy.mp3", 4.5, 5.8, 0.02, 0.3),
+    "psych":    ("fs", 718137, None, "fs-718137_psych.mp3", 0.0, None, 0.0, 0.0),
+    "honk":     SOURCES_EP04["honk"],
+    "honk3":    SOURCES_EP04["honk3"],
+    "snore":    SOURCES_EP04["snore"],
+    "slurp":    SOURCES_EP04["slurp"],
+    "boom":     SOURCES_EP05["boom"],
+    "clang":    SOURCES_EP05["clang"],
+    "magic":    SOURCES_EP02["magic"],
+    "heartbeat": SOURCES["heartbeat"],
+}
+SHARED_EP06 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
+
 
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
-    for other in ("ep01-fuehrerschein", "ep02-elternabend", "ep03-familienfeier", "ep04-ikea"):
+    for other in ("ep01-fuehrerschein", "ep02-elternabend", "ep03-familienfeier", "ep04-ikea", "ep05-gericht"):
         shared = os.path.join(os.path.dirname(os.path.abspath(EP)), other, "audio/assets/raw", fn)
         if os.path.exists(shared):
             return shared
@@ -149,6 +174,9 @@ def main():
     elif "ep05" in EP:
         table = dict(SOURCES_EP05)
         table.update({k: SOURCES[k] for k in SHARED_EP05})
+    elif "ep06" in EP:
+        table = dict(SOURCES_EP06)
+        table.update({k: SOURCES[k] for k in SHARED_EP06})
     for name, (src, sid, _, fn, a, b, fi, fo) in table.items():
         x = load(fetch(src, sid, fn))
         x = x[int(a * SR): int(b * SR) if b else None]
