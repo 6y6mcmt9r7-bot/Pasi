@@ -167,13 +167,33 @@ SOURCES_EP08 = {
 }
 SHARED_EP08 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
 
+SOURCES_EP09 = {
+    "organ":    ("fs", 257884, None, "fs-257884_organ.mp3", 0.0, 6.0, 0.3, 0.8),
+    "bells":    ("fs", 34191, None, "fs-34191_bells.mp3", 0.0, 5.0, 0.05, 1.0),
+    "sniff":    ("fs", 403773, None, "fs-403773_sniff.mp3", 0.45, 1.78, 0.0, 0.05),
+    "gasp":     ("fs", 264376, None, "fs-264376_gasp.mp3", 0.0, 2.5, 0.0, 0.4),
+    "murmur":   ("fs", 654533, None, "fs-654533_murmur.mp3", 1.0, 8.0, 0.3, 0.5),
+    "splat":    ("fs", 719131, None, "fs-719131_splat.mp3", 0.0, None, 0.0, 0.05),
+    "partyhorn": ("fs", 379617, None, "fs-379617_partyhorn.mp3", 0.45, 2.0, 0.0, 0.1),
+    "unroll":   ("fs", 710764, None, "fs-710764_unroll.mp3", 0.0, 1.8, 0.0, 0.1),
+    "tick":     SOURCES_EP07["tick"],
+    "snore":    SOURCES_EP04["snore"],
+    "slam":     SOURCES_EP06["slam"],
+    "honk":     SOURCES_EP04["honk"],
+    "honk3":    SOURCES_EP04["honk3"],
+    "boom":     SOURCES_EP05["boom"],
+    "magic":    SOURCES_EP02["magic"],
+    "heartbeat": SOURCES["heartbeat"],
+}
+SHARED_EP09 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
+
 
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
     for other in ("ep01-fuehrerschein", "ep02-elternabend", "ep03-familienfeier", "ep04-ikea", "ep05-gericht",
-                  "ep06-zahnarzt", "ep07-steuer"):
+                  "ep06-zahnarzt", "ep07-steuer", "ep08-bewerbung"):
         shared = os.path.join(os.path.dirname(os.path.abspath(EP)), other, "audio/assets/raw", fn)
         if os.path.exists(shared):
             return shared
@@ -212,6 +232,9 @@ def main():
     elif "ep05" in EP:
         table = dict(SOURCES_EP05)
         table.update({k: SOURCES[k] for k in SHARED_EP05})
+    elif "ep09" in EP:
+        table = dict(SOURCES_EP09)
+        table.update({k: SOURCES[k] for k in SHARED_EP09})
     elif "ep08" in EP:
         table = dict(SOURCES_EP08)
         table.update({k: SOURCES[k] for k in SHARED_EP08})
