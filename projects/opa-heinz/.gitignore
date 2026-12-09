@@ -48,3 +48,9 @@ ep09-hochzeit/audio/assets/raw/
 ep09-hochzeit/build/preview_*.png
 ep09-hochzeit/build/mix.wav
 ep09-hochzeit/build/*_share.mp4
+renders/ep10/
+ep10-tuev/audio/assets/raw/
+ep10-tuev/build/preview_*.png
+ep10-tuev/build/mix.wav
+ep10-tuev/build/*_share.mp4
+ep10-tuev/build/qa/
