@@ -97,8 +97,19 @@ SCRIPTS_EP11 = {
                      "Zweihundertachtzig?!", "Ich rufe den Notarzt!", "Und wer sind Sie?", "Hach.", "Na gut.",
                      "Eine Runde."],
 }
+SCRIPTS_EP12 = {
+    "narrator": ["Du hast mit Opa Heinz LSD genommen.", "Die Wände atmen.", "Und heute hast du einen Friseurtermin.",
+                 "Du musst normal wirken.", "Easy.", "Du bestellst einmal Regenbogen.",
+                 "Opa schläft unter der Trockenhaube.", "Deine Haare fangen an zu tanzen.", "Die Maschine kommt näher.",
+                 "Du schreibst Opa Heinz.", "Heinz regelt.", "Plötzlich geht die Trockenhaube hoch.", "Opa Heinz.",
+                 "Mit Lockenwicklern.", "Drei Minuten später.", "Und jetzt trägt der Friseur auch Regenbogen."],
+    "opa": ["Ich bin der Friseurmeister.", "Seit 1971.", "Waschen, schneiden, hupen!"],
+    "friseur": ["Hallo Schatz!", "Was machen wir heute?", "Ganz still sitzen bleiben, ja?", "Halt still!", "Ups.",
+                "Das wollte ich so.", "Und wer sind Sie?", "Ein Irokese.", "Das ist Kunst."],
+}
 # EP08: 'Du bist noch voll auf Gras. Du musst normal wirken.' has only a 0.09 s pause -> split there by hand
-CHUNK_SPLIT = {("ep08", "narrator"): [6.36], ("ep11", "narrator"): [1.88, 5.30]}
+CHUNK_SPLIT = {("ep08", "narrator"): [6.36], ("ep11", "narrator"): [1.88, 5.30], ("ep12", "narrator"): [5.56],
+               ("ep12", "friseur"): [6.90]}
 CHUNK_D = {"pruefer": 0.16}   # the Prüfer take has a 0.155 s breath inside 'Hier fehlen ... Euro'
 # spoken length weight of a word (digits are read as words)
 SPOKEN = {"40": "vierzig", "14": "vierzehn", "LSD": "elesde", "MDMA.": "emdeema", "DJ.": "didschei", "TÜV.": "tüf", "1971.": "neunzehnhunderteinundsiebzig", "1971": "neunzehnhunderteinundsiebzig"}
@@ -124,7 +135,7 @@ def chunks(path, noise="-38dB", d=0.13):
 def main(adir):
     res = {}
     p = os.path.abspath(adir)
-    scripts = SCRIPTS_EP11 if "ep11" in p else SCRIPTS_EP10 if "ep10" in p else SCRIPTS_EP09 if "ep09" in p else SCRIPTS_EP08 if "ep08" in p else SCRIPTS_EP07 if "ep07" in p else SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
+    scripts = SCRIPTS_EP12 if "ep12" in p else SCRIPTS_EP11 if "ep11" in p else SCRIPTS_EP10 if "ep10" in p else SCRIPTS_EP09 if "ep09" in p else SCRIPTS_EP08 if "ep08" in p else SCRIPTS_EP07 if "ep07" in p else SCRIPTS_EP06 if "ep06" in p else SCRIPTS_EP05 if "ep05" in p else SCRIPTS
     for src, phrases in scripts.items():
         ch = chunks(os.path.join(adir, src + ".mp3"), d=CHUNK_D.get(src, 0.13) if "ep07" in p else 0.13)
         for ep_key, src_key in CHUNK_SPLIT:
