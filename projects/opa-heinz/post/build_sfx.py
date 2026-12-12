@@ -274,12 +274,35 @@ SOURCES_EP13 = {
 SHARED_EP13 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
 
 
+SOURCES_EP14 = {
+    "poolamb":  ("fs", 242959, None, "fs-242959_poolamb.mp3", 2.0, 60.0, 0.3, 0.5),
+    "splash":   ("fs", 547521, None, "fs-547521_splash.mp3", 0.0, None, 0.0, 0.1),
+    "bigsplash": ("fs", 260131, None, "fs-260131_cannonball.mp3", 0.95, 5.0, 0.01, 1.2),
+    "whistle":  ("fs", 538422, None, "fs-538422_whistle.mp3", 0.0, None, 0.0, 0.05),
+    "boing":    ("fs", 277291, None, "fs-277291_boing.mp3", 0.0, 1.3, 0.0, 0.4),
+    "bossa":    ("fs", 883494, None, "fs-883494_bossa.mp3", 0.0, None, 0.0, 0.0),
+    "beach":    ("fs", 607304, None, "fs-607304_beach.mp3", 0.0, None, 0.0, 0.0),
+    "sniff":    SOURCES["sniff"],
+    "kiss":     SOURCES_EP13["kiss"],
+    "drone":    SOURCES_EP10["drone"],
+    "gasp":     SOURCES_EP09["gasp"],
+    "tick":     SOURCES_EP07["tick"],
+    "smallcheer": SOURCES_EP11["smallcheer"],
+    "honk":     SOURCES_EP04["honk"],
+    "honk3":    SOURCES_EP04["honk3"],
+    "boom":     SOURCES_EP05["boom"],
+    "magic":    SOURCES_EP02["magic"],
+    "heartbeat": SOURCES["heartbeat"],
+}
+SHARED_EP14 = ["pop", "ding", "whoosh", "riser", "bloop", "cheer"]
+
+
 def fetch(src, sid, fn):
     path = os.path.join(RAW, fn)
     if os.path.exists(path):
         return path
     for other in ("ep01-fuehrerschein", "ep02-elternabend", "ep03-familienfeier", "ep04-ikea", "ep05-gericht",
-                  "ep06-zahnarzt", "ep07-steuer", "ep08-bewerbung", "ep09-hochzeit", "ep10-tuev", "ep11-altersheim", "ep12-friseur"):
+                  "ep06-zahnarzt", "ep07-steuer", "ep08-bewerbung", "ep09-hochzeit", "ep10-tuev", "ep11-altersheim", "ep12-friseur", "ep13-flugzeug"):
         shared = os.path.join(os.path.dirname(os.path.abspath(EP)), other, "audio/assets/raw", fn)
         if os.path.exists(shared):
             return shared
@@ -318,6 +341,9 @@ def main():
     elif "ep05" in EP:
         table = dict(SOURCES_EP05)
         table.update({k: SOURCES[k] for k in SHARED_EP05})
+    elif "ep14" in EP:
+        table = dict(SOURCES_EP14)
+        table.update({k: SOURCES[k] for k in SHARED_EP14})
     elif "ep13" in EP:
         table = dict(SOURCES_EP13)
         table.update({k: SOURCES[k] for k in SHARED_EP13})
